@@ -19,7 +19,7 @@ const Footer = () => {
       { label: "New Arrivals", path: "/new-arrivals" },
     ],
     support: [
-      { label: "Help Center", path: "/help" },
+      { label: "FAQ", path: "/faq" },
       { label: "Track Order", path: "/orders" },
       { label: "Returns", path: "/returns" },
       { label: "Shipping Info", path: "/shipping" },
