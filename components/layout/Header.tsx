@@ -166,7 +166,12 @@ const Header = () => {
             </Button>
 
             {/* Wishlist */}
-            <Button variant="ghost" size="icon" className="relative">
+            <Button
+              onClick={() => router.push("/wishlist")}
+              variant="ghost"
+              size="icon"
+              className="relative"
+            >
               <Heart className="h-5 w-5" />
               {wishlistItems.length > 0 && (
                 <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-secondary text-secondary-foreground text-xs flex items-center justify-center">

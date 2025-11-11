@@ -1,4 +1,5 @@
-import Hero from "./(ecom)/home/Hero";
+// app/page.tsx
+import Hero from "./home/Hero";
 import CategoryGrid from "@/components/shared/CategoryGrid";
 import ProductGrid from "@/components/shared/ProductGrid";
 
