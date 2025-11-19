@@ -9,26 +9,25 @@ const Footer = () => {
     company: [
       { label: "About Us", path: "/about" },
       { label: "Contact", path: "/contact" },
-      { label: "Careers", path: "/careers" },
-      { label: "Press", path: "/press" },
+      { label: "Careers", path: "#" },
     ],
     shop: [
       { label: "All Products", path: "/products" },
       { label: "Categories", path: "/categories" },
       { label: "Deals", path: "/deals" },
-      { label: "New Arrivals", path: "/new-arrivals" },
+      { label: "New Arrivals", path: "#new-arrivals" },
     ],
     support: [
       { label: "FAQ", path: "/faq" },
       { label: "Track Order", path: "/orders" },
-      { label: "Returns", path: "/returns" },
-      { label: "Shipping Info", path: "/shipping" },
+      { label: "Returns", path: "#" },
+      { label: "Shipping Info", path: "#" },
     ],
     seller: [
       { label: "Sell on Kalpamart", path: "/become-vendor" },
-      { label: "Vendor Dashboard", path: "/vendor-dashboard" },
-      { label: "Become Creator", path: "/become-creator" },
-      { label: "Pricing", path: "/pricing" },
+      { label: "Vendor Dashboard", path: "#" },
+      { label: "Become Creator", path: "#" },
+      { label: "Pricing", path: "#" },
     ],
   };
 
@@ -40,8 +39,8 @@ const Footer = () => {
   ];
 
   return (
-    <footer className="bg-card border-t border-border">
-      <div className="container mx-auto px-4 py-12">
+    <footer className="bg-card border-t border-border px-4 md:px-8 lg:px-16">
+      <div className="container mx-auto py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-8">
           {/* Brand */}
           <motion.div
@@ -60,9 +59,9 @@ const Footer = () => {
                   key={label}
                   href={href}
                   aria-label={label}
-                  className="p-2 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors"
+                  className="p-2 rounded-full hover:bg-black/5 transition-colors"
                 >
-                  <Icon className="h-5 w-5 text-primary" />
+                  <Icon className="h-5 w-5 text-orange-500" />
                 </Link>
               ))}
             </div>
@@ -100,7 +99,6 @@ const Footer = () => {
         <div className="mt-12 pt-8 border-t border-border text-center text-muted-foreground">
           <p>
             &copy; {new Date().getFullYear()} Kalpamart. All rights reserved.
-            Made with ❤️ in Nepal
           </p>
         </div>
       </div>

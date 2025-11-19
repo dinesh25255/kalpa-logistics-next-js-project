@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -24,7 +24,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-// import { supabase } from "@/integrations/supabase/client";
+import Link from "next/link";
+import { NavLink } from "../shared/NavLink";
+import Image from "next/image";
+import images from "@/config/image.config";
 
 const Header = () => {
   const router = useRouter();
@@ -36,58 +39,23 @@ const Header = () => {
   const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
   const theme = useSelector((state: RootState) => state.theme.mode);
 
-  // 🔑 Supabase Auth Session Check
-  //   useEffect(() => {
-  //     const checkUser = async () => {
-  //       const { data } = await supabase.auth.getSession();
-  //       setIsLoggedIn(!!data.session);
-  //     };
-
-  //     checkUser();
-
-  //     const {
-  //       data: { subscription },
-  //     } = supabase.auth.onAuthStateChange((_event, session) => {
-  //       setIsLoggedIn(!!session);
-  //     });
-
-  //     return () => {
-  //       subscription.unsubscribe();
-  //     };
-  //   }, []);
-
   return (
     <header className="sticky top-0 z-50 bg-background border-b border-border shadow-sm">
       {/* 🔹 Top Bar */}
-      <div className="bg-primary text-primary-foreground py-2 px-4">
-        <div className="container mx-auto flex justify-between items-center text-sm">
+      <div className="bg-black text-white py-2  px-4 md:px-8 lg:px-16">
+        <div className="container mx-auto flex justify-between items-center text-xs sm:text-sm">
           <div className="flex items-center gap-4">
-            <span>Rs. (Nepalese Rupees)</span>
-            <span>Track Order</span>
+            <Link href={"#"}>Blog</Link>
+            <Link href={"/track-order"}>Track Order</Link>
           </div>
 
           <div className="flex items-center gap-4">
             {isLoggedIn ? (
-              <span
-                className="cursor-pointer"
-                onClick={() => router.push("/profile")}
-              >
-                My Account
-              </span>
+              <Link href={"/profile"}>My Account</Link>
             ) : (
               <>
-                <span
-                  className="cursor-pointer"
-                  onClick={() => router.push("/auth")}
-                >
-                  Login
-                </span>
-                <span
-                  className="cursor-pointer"
-                  onClick={() => router.push("/auth")}
-                >
-                  Registration
-                </span>
+                <Link href={"/auth"}>Login</Link>
+                <Link href={"/auth"}>Registration</Link>
               </>
             )}
           </div>
@@ -95,7 +63,7 @@ const Header = () => {
       </div>
 
       {/* 🔹 Main Header */}
-      <div className="container mx-auto py-4 px-4">
+      <div className="container mx-auto py-4 px-4 md:px-8 lg:px-16">
         <div className="flex items-center justify-between gap-4">
           {/* Logo */}
           <motion.div
@@ -103,17 +71,20 @@ const Header = () => {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
           >
-            <div
-              className="text-2xl font-bold text-primary cursor-pointer"
-              onClick={() => router.push("/")}
-            >
-              Kalpamart
-            </div>
+            <NavLink to="/">
+              <Image
+                src={images.logo}
+                alt="Logo"
+                height={50}
+                width={80}
+                objectFit="contain"
+              />
+            </NavLink>
           </motion.div>
 
           {/* Search Bar */}
           <motion.div
-            className="flex-1 max-w-2xl"
+            className="flex-1 max-w-2xl hidden sm:block"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
@@ -139,7 +110,7 @@ const Header = () => {
                   <SelectItem value="groceries">Groceries</SelectItem>
                 </SelectContent>
               </Select>
-              <Button className="bg-secondary hover:bg-secondary/90">
+              <Button className="bg-orange-500 hover:bg-orange-600">
                 <Search className="h-5 w-5" />
               </Button>
             </div>
@@ -159,9 +130,9 @@ const Header = () => {
               onClick={() => dispatch(toggleTheme())}
             >
               {theme === "light" ? (
-                <Moon className="h-5 w-5" />
+                <Moon className="h-6 w-6" />
               ) : (
-                <Sun className="h-5 w-5" />
+                <Sun className="h-6 w-6" />
               )}
             </Button>
 
@@ -172,9 +143,9 @@ const Header = () => {
               size="icon"
               className="relative"
             >
-              <Heart className="h-5 w-5" />
+              <Heart className="h-6 w-6" />
               {wishlistItems.length > 0 && (
-                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-secondary text-secondary-foreground text-xs flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-secondary text-orange-500 text-xs flex items-center justify-center">
                   {wishlistItems.length}
                 </span>
               )}
@@ -187,9 +158,9 @@ const Header = () => {
               className="relative"
               onClick={() => router.push("/cart")}
             >
-              <ShoppingCart className="h-5 w-5" />
+              <ShoppingCart className="h-6 w-6" />
               {cartItems.length > 0 && (
-                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-secondary text-secondary-foreground text-xs flex items-center justify-center">
+                <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-secondary text-orange-500 text-xs flex items-center justify-center">
                   {cartItems.length}
                 </span>
               )}
@@ -205,7 +176,12 @@ const Header = () => {
                 <User className="h-5 w-5" />
               </Button>
             ) : (
-              <Button onClick={() => router.push("/auth")}>Sign In</Button>
+              <Button
+                onClick={() => router.push("/auth")}
+                className="bg-orange-500 hover:bg-orange-600"
+              >
+                Sign In
+              </Button>
             )}
 
             {/* Mobile Menu */}

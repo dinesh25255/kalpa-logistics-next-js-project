@@ -58,7 +58,11 @@ const BecomeVendor = () => {
           ))}
         </div>
 
-        <Button size="lg" onClick={() => navigate.push("/auth")}>
+        <Button
+          size="lg"
+          onClick={() => navigate.push("/auth")}
+          className="bg-orange-500 hover:bg-orange-600"
+        >
           Start Selling Now
         </Button>
       </motion.div>

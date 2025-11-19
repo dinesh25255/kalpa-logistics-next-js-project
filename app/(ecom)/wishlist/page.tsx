@@ -55,9 +55,9 @@ const Wishlist = () => {
                 />
                 <button
                   onClick={() => handleRemove(item.id)}
-                  className="absolute top-2 right-2 p-2 bg-background/80 rounded-full hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                  className="absolute top-2 right-2 p-2 bg-background/80 rounded-full hover:bg-destructive  transition-colors"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 className="h-4 w-4 text-orange-500" />
                 </button>
               </div>
 
@@ -68,8 +68,12 @@ const Wishlist = () => {
                 </p>
                 <div className="flex items-center justify-between">
                   <span className="text-xl font-bold">NPR {item.price}</span>
-                  <Button size="sm" onClick={() => handleAddToCart(item)}>
-                    <ShoppingCart className="h-4 w-4 mr-1" />
+                  <Button
+                    size="sm"
+                    onClick={() => handleAddToCart(item)}
+                    className="bg-orange-500 text-white hover:bg-orange-600"
+                  >
+                    <ShoppingCart className="h-4 w-4 mr-" />
                     Add
                   </Button>
                 </div>

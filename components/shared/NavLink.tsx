@@ -6,7 +6,7 @@ import { forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
 interface NavLinkProps {
-  href: string;
+  to: string;
   className?: string;
   activeClassName?: string;
   pendingClassName?: string; // (optional, kept for API parity)
@@ -17,7 +17,7 @@ interface NavLinkProps {
 const NavLink = forwardRef<HTMLAnchorElement, NavLinkProps>(
   (
     {
-      href,
+      to,
       className,
       activeClassName,
       pendingClassName, // currently unused, but reserved for transitions
@@ -30,13 +30,13 @@ const NavLink = forwardRef<HTMLAnchorElement, NavLinkProps>(
     const pathname = usePathname();
 
     const isActive = exact
-      ? pathname === href
-      : pathname.startsWith(href) && href !== "/";
+      ? pathname === to
+      : pathname.startsWith(to) && to !== "/";
 
     return (
       <Link
         ref={ref}
-        href={href}
+        href={to}
         className={cn(className, isActive && activeClassName)}
         {...props}
       >

@@ -39,7 +39,7 @@ const Contact = () => {
           <div className="space-y-6">
             <div className="flex items-start gap-4">
               <div className="p-3 bg-primary/10 rounded-lg">
-                <Mail className="h-6 w-6 text-primary" />
+                <Mail className="h-6 w-6 text-orange-500" />
               </div>
               <div>
                 <h3 className="font-semibold mb-1">Email</h3>
@@ -49,7 +49,7 @@ const Contact = () => {
 
             <div className="flex items-start gap-4">
               <div className="p-3 bg-primary/10 rounded-lg">
-                <Phone className="h-6 w-6 text-primary" />
+                <Phone className="h-6 w-6 text-orange-500" />
               </div>
               <div>
                 <h3 className="font-semibold mb-1">Phone</h3>
@@ -59,7 +59,7 @@ const Contact = () => {
 
             <div className="flex items-start gap-4">
               <div className="p-3 bg-primary/10 rounded-lg">
-                <MapPin className="h-6 w-6 text-primary" />
+                <MapPin className="h-6 w-6 text-orange-500" />
               </div>
               <div>
                 <h3 className="font-semibold mb-1">Address</h3>
@@ -89,7 +89,7 @@ const Contact = () => {
               size={"lg"}
               type="submit"
               disabled={loading}
-              className="w-full"
+              className="w-full bg-orange-500 hover:bg-orange-600"
             >
               {loading ? "Sending..." : "Send Message"}
             </Button>

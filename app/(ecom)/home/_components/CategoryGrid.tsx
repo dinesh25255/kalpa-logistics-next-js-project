@@ -10,22 +10,31 @@ import {
   Heart,
   ShoppingBag,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
 
 const categories = [
-  { id: "kitchen", name: "Kitchen Appliances", icon: Utensils, count: 245 },
+  {
+    id: "kitchen",
+    name: "Kitchen Appliances",
+    icon: Utensils,
+    count: 245,
+  },
   { id: "baby", name: "Kids & Baby", icon: Baby, count: 180 },
   { id: "watches", name: "Watches", icon: Watch, count: 120 },
   { id: "sunglasses", name: "Sunglasses", icon: Glasses, count: 95 },
   { id: "jewelry", name: "Jewelry", icon: Gem, count: 310 },
-  { id: "mobile", name: "Mobile Accessories", icon: Smartphone, count: 420 },
+  {
+    id: "mobile",
+    name: "Mobile Accessories",
+    icon: Smartphone,
+    count: 420,
+  },
   { id: "beauty", name: "Health & Beauty", icon: Heart, count: 280 },
   { id: "bags", name: "Women's Bags", icon: ShoppingBag, count: 150 },
 ];
 
 const CategoryGrid = () => {
   return (
-    <section className="py-16 bg-muted/30">
+    <section className="py-16 bg-none">
       <div className="container mx-auto px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -50,13 +59,13 @@ const CategoryGrid = () => {
               viewport={{ once: true }}
               transition={{ delay: index * 0.05 }}
             >
-              <Card className="p-6 hover:shadow-md transition-all cursor-pointer group">
+              <div className="hover:shadow-md transition-all cursor-pointer group">
                 <motion.div
                   className="flex flex-col items-center text-center"
                   whileHover={{ scale: 1.05 }}
                 >
-                  <div className="p-4 rounded-full bg-primary/10 group-hover:bg-primary/20 transition-colors mb-4">
-                    <category.icon className="h-8 w-8 text-primary" />
+                  <div className="p-3 rounded-full bg-primary/10 group-hover:bg-primary/20 transition-colors mb-4">
+                    <category.icon className="h-6 w-6 text-orange-500" />
                   </div>
                   <h3 className="font-semibold text-foreground mb-1">
                     {category.name}
@@ -65,7 +74,7 @@ const CategoryGrid = () => {
                     {category.count} Products
                   </p>
                 </motion.div>
-              </Card>
+              </div>
             </motion.div>
           ))}
         </div>

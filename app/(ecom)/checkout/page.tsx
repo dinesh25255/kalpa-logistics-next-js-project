@@ -202,7 +202,11 @@ const Checkout = () => {
                 </div>
               </div>
             </div>
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button
+              type="submit"
+              className="w-full bg-orange-500 hover:bg-orange-600"
+              disabled={loading}
+            >
               {loading ? "Processing..." : "Place Order"}
             </Button>
           </div>

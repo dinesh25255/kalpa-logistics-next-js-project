@@ -11,6 +11,7 @@ import { addToCart } from "@/store/slices/cartSlice";
 import { toggleWishlist } from "@/store/slices/wishlistSlice";
 import { RootState } from "@/store/store";
 import { toast } from "sonner";
+import Image from "next/image";
 
 interface ProductCardProps {
   id: string;
@@ -69,40 +70,33 @@ const ProductCard = ({
       transition={{ duration: 0.2 }}
     >
       <Card
-        className="group cursor-pointer overflow-hidden"
+        className="group cursor-pointer h-[400px] py-0"
         onClick={handleNavigate}
       >
-        <div className="relative aspect-square overflow-hidden bg-muted">
-          <img
+        <div className="relative aspect-square overflow-hidden bg-muted rounded-t-lg">
+          <Image
             src={image}
             alt={name}
-            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
+            height={0}
+            width={0}
+            sizes="100"
+            objectFit="cover"
+            className="w-full h-full object-cover object-center group-hover:scale-110 rounded-t-lg transition-transform duration-300"
           />
 
           {tag && (
-            <Badge className="absolute top-2 left-2 bg-secondary">{tag}</Badge>
+            <Badge className="absolute top-2 left-2 bg-primary text-xs">
+              {tag}
+            </Badge>
           )}
 
           {discount > 0 && (
-            <Badge className="absolute top-2 right-2 bg-destructive">
+            <Badge className="absolute top-2 right-2 bg-orange-500 text-white">
               -{discount}%
             </Badge>
           )}
 
           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors" />
-
-          <Button
-            size="icon"
-            variant="ghost"
-            className={`absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity ${
-              isInWishlist ? "text-destructive" : "text-foreground"
-            }`}
-            onClick={handleWishlist}
-          >
-            <Heart
-              className={`h-5 w-5 ${isInWishlist ? "fill-current" : ""}`}
-            />
-          </Button>
         </div>
 
         <CardContent className="p-4">
@@ -116,7 +110,9 @@ const ProductCard = ({
                 <Star
                   key={i}
                   className={`h-3 w-3 ${
-                    i < rating ? "text-secondary fill-secondary" : "text-muted"
+                    i < rating
+                      ? "fill-orange-500 text-orange-500"
+                      : "text-orange-500"
                   }`}
                 />
               ))}
@@ -134,13 +130,31 @@ const ProductCard = ({
                 </p>
               )}
             </div>
-            <Button
-              size="sm"
-              className="bg-secondary hover:bg-secondary/90"
-              onClick={handleAddToCart}
-            >
-              <ShoppingCart className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant={"outline"}
+                className={` ${
+                  isInWishlist
+                    ? "text-destructive border-orange-500"
+                    : "text-foreground"
+                }`}
+                onClick={handleWishlist}
+              >
+                <Heart
+                  className={`h-5 w-5 ${
+                    isInWishlist ? " fill-orange-500 text-orange-500" : ""
+                  }`}
+                />
+              </Button>
+              <Button
+                size="sm"
+                className="bg-orange-500 text-white hover:bg-orange-600"
+                onClick={handleAddToCart}
+              >
+                <ShoppingCart className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

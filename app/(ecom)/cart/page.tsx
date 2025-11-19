@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { Trash2, ShoppingBag } from "lucide-react";
+import { Trash2, ShoppingBag, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useSelector, useDispatch } from "react-redux";
 import { RootState } from "@/store/store";
@@ -46,8 +46,10 @@ const Cart = () => {
                 <p className="text-sm text-muted-foreground mb-2">
                   {item.vendor}
                 </p>
-                <div className="flex items-center gap-2">
-                  <button
+                <div className="flex items-center gap-2 py-2">
+                  <Button
+                    size={"sm"}
+                    variant={"outline"}
                     onClick={() =>
                       dispatch(
                         updateQuantity({
@@ -56,12 +58,14 @@ const Cart = () => {
                         })
                       )
                     }
-                    className="w-8 h-8 rounded border border-border hover:bg-muted flex items-center justify-center"
+                    className="w-8 h-8 rounded border-orange-500 text-orange-500 hover:bg-muted flex items-center justify-center"
                   >
-                    -
-                  </button>
+                    <Minus />
+                  </Button>
                   <span className="w-12 text-center">{item.quantity}</span>
-                  <button
+                  <Button
+                    size={"sm"}
+                    variant={"outline"}
                     onClick={() =>
                       dispatch(
                         updateQuantity({
@@ -70,22 +74,23 @@ const Cart = () => {
                         })
                       )
                     }
-                    className="w-8 h-8 rounded border border-border hover:bg-muted flex items-center justify-center"
+                    className="w-8 h-8 rounded border-orange-500 text-orange-500 hover:bg-muted flex items-center justify-center"
                   >
-                    +
-                  </button>
+                    <Plus />
+                  </Button>
                 </div>
               </div>
               <div className="text-right">
                 <p className="text-lg font-bold text-primary mb-2">
                   NPR {(item.price * item.quantity).toFixed(2)}
                 </p>
-                <button
+                <Button
+                  size={"sm"}
                   onClick={() => dispatch(removeFromCart(item.id))}
-                  className="text-destructive hover:text-destructive/80"
+                  className=" bg-orange-500 hover:bg-orange-600"
                 >
                   <Trash2 size={20} />
-                </button>
+                </Button>
               </div>
             </motion.div>
           ))}
@@ -111,7 +116,11 @@ const Cart = () => {
                 </span>
               </div>
             </div>
-            <Button onClick={() => router.push("/checkout")} className="w-full">
+            <Button
+              size={"lg"}
+              onClick={() => router.push("/checkout")}
+              className="w-full bg-orange-500 hover:bg-orange-600"
+            >
               Proceed to Checkout
             </Button>
           </div>
