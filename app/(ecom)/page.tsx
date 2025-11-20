@@ -15,6 +15,7 @@ const page = () => {
       <Hero />
       <CategoryGrid />
       <ProductGrid />
+
       <CollectionsGrid />
       <PromotionalBanners />
       <FeaturedProductsCarousel />

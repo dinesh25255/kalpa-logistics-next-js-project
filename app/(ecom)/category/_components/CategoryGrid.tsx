@@ -107,6 +107,7 @@ const CategoryGrid = () => {
               </NavLink>
             </motion.div>
           ))}
+          <div id="new-arrivals" className="pb-6" />
         </div>
       </div>
     </section>

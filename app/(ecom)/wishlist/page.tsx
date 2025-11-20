@@ -26,7 +26,7 @@ const Wishlist = () => {
   };
 
   return (
-    <main className="container mx-auto px-4 py-12">
+    <main className="container mx-auto px-4 sm:px-8 lg:px-16 py-12">
       <h1 className="text-3xl font-bold mb-8">My Wishlist</h1>
 
       {wishlistItems.length === 0 ? (

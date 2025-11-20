@@ -3,6 +3,9 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { Facebook, Instagram, Twitter, Youtube } from "lucide-react";
+import { NavLink } from "../shared/NavLink";
+import Image from "next/image";
+import images from "@/config/image.config";
 
 const Footer = () => {
   const links = {
@@ -15,7 +18,7 @@ const Footer = () => {
       { label: "All Products", path: "/products" },
       { label: "Categories", path: "/categories" },
       { label: "Deals", path: "/deals" },
-      { label: "New Arrivals", path: "#new-arrivals" },
+      { label: "New Arrivals", path: "/#new-arrivals" },
     ],
     support: [
       { label: "FAQ", path: "/faq" },
@@ -49,8 +52,16 @@ const Footer = () => {
             viewport={{ once: true }}
             className="lg:col-span-1"
           >
-            <h3 className="text-2xl font-bold text-primary mb-4">Kalpamart</h3>
-            <p className="text-muted-foreground mb-4">
+            <NavLink to="/">
+              <Image
+                src={images.logo}
+                alt="Logo"
+                height={50}
+                width={80}
+                objectFit="contain"
+              />
+            </NavLink>
+            <p className="text-muted-foreground my-4">
               Your trusted Nepali social e-commerce marketplace
             </p>
             <div className="flex gap-3">

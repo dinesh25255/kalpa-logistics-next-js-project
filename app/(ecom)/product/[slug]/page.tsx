@@ -10,10 +10,11 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "@/store/slices/cartSlice";
 import { toggleWishlist } from "@/store/slices/wishlistSlice";
 import { toast } from "sonner";
+import { RootState } from "@/store/store";
 import { useParams, useRouter } from "next/navigation";
 
 // Demo product data (in real app, fetch from API)
@@ -45,7 +46,8 @@ const ProductDetail = () => {
   const { slug } = useParams();
   const router = useRouter();
   const dispatch = useDispatch();
-
+  const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
+  const isInWishlist = wishlistItems.some((item: any) => item.id === slug);
   const product = productData[slug as keyof typeof productData];
 
   const [selectedImage, setSelectedImage] = useState(0);
@@ -86,7 +88,7 @@ const ProductDetail = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 md:px-8 lg:px-16">
       <button
         onClick={() => router.back()}
         className="text-primary hover:underline mb-6"
@@ -142,8 +144,8 @@ const ProductDetail = () => {
                   size={20}
                   className={
                     i < product.rating
-                      ? "fill-primary text-primary"
-                      : "text-muted"
+                      ? "fill-orange-500 text-orange-500"
+                      : "text-orange-500"
                   }
                 />
               ))}
@@ -194,16 +196,29 @@ const ProductDetail = () => {
           </div>
 
           <div className="flex gap-4">
-            <Button onClick={handleAddToCart} className="flex-1">
+            <Button
+              size={"lg"}
+              onClick={handleAddToCart}
+              className="flex-1 bg-orange-500 hover:bg-orange-600"
+            >
               <ShoppingCart className="mr-2" size={20} />
               Add to Cart
             </Button>
             <Button
+              size="lg"
+              variant={"outline"}
+              className={` ${
+                isInWishlist
+                  ? "text-destructive border-orange-500"
+                  : "text-foreground"
+              }`}
               onClick={handleToggleWishlist}
-              variant="outline"
-              size="icon"
             >
-              <Heart size={20} />
+              <Heart
+                className={`h-5 w-5 ${
+                  isInWishlist ? " fill-orange-500 text-orange-500" : ""
+                }`}
+              />
             </Button>
           </div>
 

@@ -104,7 +104,7 @@ const Hero = () => {
                         <Button
                           size="lg"
                           variant="outline"
-                          className="border-orange-500 text-orange-500 hover:text-orange-600 dark:bg-orange-500 dark:text-muted dark:hover:bg-orange-600"
+                          className="border-orange-500 text-white bg-transparent hover:bg-white/5 hover:text-white dark:bg-orange-500 dark:text-muted dark:hover:bg-orange-600"
                         >
                           <Store className="mr-2 h-5 w-5" />
                           Sell on Kalpamart
