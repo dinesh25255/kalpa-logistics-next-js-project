@@ -1,83 +1,78 @@
 "use client";
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Eye, EyeOff } from "lucide-react";
-// import { useRouter } from "next/router";
 
-const Auth = () => {
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+
+// -----------------------------
+// ZOD SCHEMAS
+// -----------------------------
+const loginSchema = z.object({
+  mode: z.literal("login"),
+  email: z.string().email("Invalid email"),
+  password: z.string().min(6, "Min 6 characters"),
+});
+
+const signupSchema = z.object({
+  mode: z.literal("signup"),
+  fullName: z.string().min(3, "Full name must be at least 3 characters"),
+  email: z.string().email("Invalid email"),
+  password: z.string().min(6, "Min 6 characters"),
+});
+
+const authSchema = z.discriminatedUnion("mode", [loginSchema, signupSchema]);
+
+type AuthFormData = z.infer<typeof authSchema>;
+
+export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  //   const router = useRouter();
 
-  //   useEffect(() => {
-  //     const checkUser = async () => {
-  //       const {
-  //         data: { session },
-  //       } = await supabase.auth.getSession();
-  //       if (session) {
-  //         navigate("/");
-  //       }
-  //     };
-  //     checkUser();
-  //   }, [navigate]);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<AuthFormData>({
+    resolver: zodResolver(authSchema),
+    defaultValues: {
+      mode: "login",
+      email: "",
+      password: "",
+    },
+  });
 
-  //   const handleAuth = async (e: React.FormEvent) => {
-  //     e.preventDefault();
-  //     setLoading(true);
+  const currentMode = watch("mode");
 
-  //     try {
-  //       if (isLogin) {
-  //         const { error } = await supabase.auth.signInWithPassword({
-  //           email,
-  //           password,
-  //         });
+  useEffect(() => {
+    reset(
+      isLogin
+        ? {
+            mode: "login",
+            email: "",
+            password: "",
+          }
+        : {
+            mode: "signup",
+            fullName: "",
+            email: "",
+            password: "",
+          }
+    );
+  }, [isLogin, reset]);
 
-  //         if (error) throw error;
-
-  //         toast({
-  //           title: "Welcome back!",
-  //           description: "You have successfully logged in.",
-  //         });
-  //         navigate("/");
-  //       } else {
-  //         const { error } = await supabase.auth.signUp({
-  //           email,
-  //           password,
-  //           options: {
-  //             data: {
-  //               full_name: fullName,
-  //             },
-  //             emailRedirectTo: `${window.location.origin}/`,
-  //           },
-  //         });
-
-  //         if (error) throw error;
-
-  //         toast({
-  //           title: "Account created!",
-  //           description: "You can now start shopping.",
-  //         });
-  //         navigate("/");
-  //       }
-  //     } catch (error: any) {
-  //       toast({
-  //         variant: "destructive",
-  //         title: "Error",
-  //         description: error.message || "An error occurred",
-  //       });
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-
-  const handleAuth = () => {};
+  const onSubmit = async (data: AuthFormData) => {
+    console.log("Form Submitted:", data);
+    await new Promise((res) => setTimeout(res, 800));
+  };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-background via-background to-primary/5 px-4">
@@ -98,18 +93,21 @@ const Auth = () => {
             </p>
           </div>
 
-          <form onSubmit={handleAuth} className="space-y-6">
-            {!isLogin && (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {currentMode === "signup" && (
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
                 <Input
                   id="fullName"
-                  type="text"
                   placeholder="John Doe"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  required
+                  {...register("fullName")}
                 />
+
+                {"fullName" in errors && errors.fullName && (
+                  <p className="text-red-500 text-sm">
+                    {errors.fullName.message}
+                  </p>
+                )}
               </div>
             )}
 
@@ -119,10 +117,11 @@ const Auth = () => {
                 id="email"
                 type="email"
                 placeholder="you@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
+                {...register("email")}
               />
+              {errors.email && (
+                <p className="text-red-500 text-sm">{errors.email.message}</p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -132,10 +131,7 @@ const Auth = () => {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength={6}
+                  {...register("password")}
                 />
                 <button
                   type="button"
@@ -145,15 +141,21 @@ const Auth = () => {
                   {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
+
+              {errors.password && (
+                <p className="text-red-500 text-sm">
+                  {errors.password.message}
+                </p>
+              )}
             </div>
 
             <Button
-              size={"lg"}
+              size="lg"
               type="submit"
               className="w-full bg-orange-500 hover:bg-orange-600"
-              disabled={loading}
+              disabled={isSubmitting}
             >
-              {loading ? "Loading..." : isLogin ? "Sign In" : "Sign Up"}
+              {isSubmitting ? "Loading..." : isLogin ? "Sign In" : "Sign Up"}
             </Button>
           </form>
 
@@ -171,6 +173,4 @@ const Auth = () => {
       </motion.div>
     </div>
   );
-};
-
-export default Auth;
+}

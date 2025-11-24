@@ -291,14 +291,16 @@ const Products = () => {
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem
                           onClick={() =>
-                            router.push(`/products/view/${product.id}`)
+                            router.push(`/vendor/products/view/${product.id}`)
                           }
                         >
                           <Eye className="h-4 w-4 mr-2" />
                           View
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                          onClick={() => router.push(`/products/${product.id}`)}
+                          onClick={() =>
+                            router.push(`/vendor/products/edit/${product.id}`)
+                          }
                         >
                           <Pencil className="h-4 w-4 mr-2" />
                           Edit
