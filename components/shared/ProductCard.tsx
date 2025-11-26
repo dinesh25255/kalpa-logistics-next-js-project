@@ -2,16 +2,12 @@
 
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { Heart, ShoppingCart, Star } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Star } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useDispatch, useSelector } from "react-redux";
-import { addToCart } from "@/store/slices/cartSlice";
-import { toggleWishlist } from "@/store/slices/wishlistSlice";
-import { RootState } from "@/store/store";
-import { toast } from "sonner";
 import Image from "next/image";
+import { AddToCartButton } from "./AddToCartButton";
+import { AddToWishlistButton } from "./AddToWishlistButton";
 
 interface ProductCardProps {
   id: string;
@@ -35,30 +31,21 @@ const ProductCard = ({
   tag,
 }: ProductCardProps) => {
   const router = useRouter();
-  const dispatch = useDispatch();
-  const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
-  const isInWishlist = wishlistItems.some((item: any) => item.id === id);
 
   const discount = originalPrice
     ? Math.round(((originalPrice - price) / originalPrice) * 100)
     : 0;
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    dispatch(addToCart({ id, name, price, image, vendor }));
-    toast.success("Added to cart!");
-  };
-
-  const handleWishlist = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    dispatch(toggleWishlist({ id, name, price, image, vendor }));
-    toast.success(
-      isInWishlist ? "Removed from wishlist" : "Added to wishlist!"
-    );
-  };
-
   const handleNavigate = () => {
     router.push(`/product/${id}`);
+  };
+
+  // Product data for cart/wishlist buttons
+  const productData = {
+    productId: id,
+    name,
+    price,
+    image,
   };
 
   return (
@@ -131,29 +118,21 @@ const ProductCard = ({
               )}
             </div>
             <div className="flex items-center gap-2">
-              <Button
+              {/* Wishlist Button */}
+              <AddToWishlistButton
+                product={productData}
+                variant="outline"
                 size="sm"
-                variant={"outline"}
-                className={` ${
-                  isInWishlist
-                    ? "text-destructive border-orange-500"
-                    : "text-foreground"
-                }`}
-                onClick={handleWishlist}
-              >
-                <Heart
-                  className={`h-5 w-5 ${
-                    isInWishlist ? " fill-orange-500 text-orange-500" : ""
-                  }`}
-                />
-              </Button>
-              <Button
+              />
+
+              {/* Add to Cart Button */}
+              <AddToCartButton
+                product={productData}
+                variant="default"
                 size="sm"
+                showText={false}
                 className="bg-orange-500 text-white hover:bg-orange-600"
-                onClick={handleAddToCart}
-              >
-                <ShoppingCart className="h-4 w-4" />
-              </Button>
+              />
             </div>
           </div>
         </CardContent>

@@ -1,5 +1,10 @@
 import { baseApi } from "./baseApi";
 import { setCredentials, setRefreshToken } from "../slices/authSlice";
+import {
+  clearAllGuestTokens,
+  getGuestCartId,
+  getGuestWishlistId,
+} from "@/lib/storage";
 
 /**
  * Authentication API Slice
@@ -13,17 +18,26 @@ export const authApi = baseApi.injectEndpoints({
      * @returns User object and access token
      */
     register: builder.mutation<RegisterResponse, RegisterRequest>({
-      query: (credentials) => ({
-        url: "/auth/register",
-        method: "POST",
-        body: credentials,
-      }),
+      query: (credentials) => {
+        // Include guest tokens for merging cart/wishlist
+        const guestCartId = getGuestCartId();
+        const guestWishlistId = getGuestWishlistId();
+
+        return {
+          url: "/auth/register",
+          method: "POST",
+          body: {
+            ...credentials,
+            ...(guestCartId && { guestCartId }),
+            ...(guestWishlistId && { guestWishlistId }),
+          },
+        };
+      },
       async onQueryStarted(arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
 
           // Extract refresh token from cookie if available
-          // The backend sets it as httpOnly cookie
           const refreshToken = extractRefreshTokenFromCookie();
 
           // Store credentials in Redux state
@@ -34,12 +48,14 @@ export const authApi = baseApi.injectEndpoints({
               refreshToken: refreshToken || undefined,
             })
           );
+
+          // Clear guest tokens (data merged on backend)
+          clearAllGuestTokens();
         } catch (error) {
-          // Error handling is done in the component
           console.error("Registration failed:", error);
         }
       },
-      invalidatesTags: ["User"],
+      invalidatesTags: ["User", "Cart", "Wishlist"],
     }),
 
     /**
@@ -48,11 +64,21 @@ export const authApi = baseApi.injectEndpoints({
      * @returns User object and access token
      */
     login: builder.mutation<LoginResponse, LoginRequest>({
-      query: (credentials) => ({
-        url: "/auth/login",
-        method: "POST",
-        body: credentials,
-      }),
+      query: (credentials) => {
+        // Include guest tokens for merging cart/wishlist
+        const guestCartId = getGuestCartId();
+        const guestWishlistId = getGuestWishlistId();
+
+        return {
+          url: "/auth/login",
+          method: "POST",
+          body: {
+            ...credentials,
+            ...(guestCartId && { guestCartId }),
+            ...(guestWishlistId && { guestWishlistId }),
+          },
+        };
+      },
       async onQueryStarted(arg, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled;
@@ -68,11 +94,14 @@ export const authApi = baseApi.injectEndpoints({
               refreshToken: refreshToken || undefined,
             })
           );
+
+          // Clear guest tokens (data merged on backend)
+          clearAllGuestTokens();
         } catch (error) {
           console.error("Login failed:", error);
         }
       },
-      invalidatesTags: ["User"],
+      invalidatesTags: ["User", "Cart", "Wishlist"],
     }),
 
     /**

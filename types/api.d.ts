@@ -155,3 +155,156 @@ interface RtkQueryError {
   status: number;
   data: ApiError;
 }
+
+// ============================================================================
+// Cart & Wishlist Types
+// ============================================================================
+
+/**
+ * Product item in cart
+ */
+interface CartItem {
+  _id: string;
+  productId: string;
+  name: string;
+  price: number;
+  image: string;
+  quantity: number;
+  variant?: {
+    size?: string;
+    color?: string;
+  };
+}
+
+/**
+ * Product item in wishlist
+ */
+interface WishlistItem {
+  _id: string;
+  productId: string;
+  name: string;
+  price: number;
+  image: string;
+  addedAt?: string;
+}
+
+/**
+ * Cart data structure
+ */
+interface Cart {
+  items: CartItem[];
+  totalItems: number;
+  totalPrice: number;
+  guestCartId?: string; // Only present for guest users
+}
+
+/**
+ * Wishlist data structure
+ */
+interface Wishlist {
+  items: WishlistItem[];
+  totalItems: number;
+  guestWishlistId?: string; // Only present for guest users
+}
+
+// ============================================================================
+// Cart API Request/Response Types
+// ============================================================================
+
+/**
+ * Add to cart request
+ */
+interface AddToCartRequest {
+  productId: string;
+  quantity?: number;
+  guestCartId?: string; // For guests
+}
+
+/**
+ * Add to cart response
+ */
+interface AddToCartResponse
+  extends ApiResponse<{
+    cart: Cart;
+    guestCartId?: string; // Returned on first guest add
+  }> {}
+
+/**
+ * Update cart item request
+ */
+interface UpdateCartItemRequest {
+  itemId: string;
+  quantity: number;
+  guestCartId?: string;
+}
+
+/**
+ * Remove from cart request
+ */
+interface RemoveFromCartRequest {
+  itemId: string;
+  guestCartId?: string;
+}
+
+/**
+ * Get cart request
+ */
+interface GetCartRequest {
+  guestCartId?: string; // For guests
+}
+
+// ============================================================================
+// Wishlist API Request/Response Types
+// ============================================================================
+
+/**
+ * Add to wishlist request
+ */
+interface AddToWishlistRequest {
+  productId: string;
+  guestWishlistId?: string;
+}
+
+/**
+ * Add to wishlist response
+ */
+interface AddToWishlistResponse
+  extends ApiResponse<{
+    wishlist: Wishlist;
+    guestWishlistId?: string;
+  }> {}
+
+/**
+ * Remove from wishlist request
+ */
+interface RemoveFromWishlistRequest {
+  itemId: string;
+  guestWishlistId?: string;
+}
+
+/**
+ * Get wishlist request
+ */
+interface GetWishlistRequest {
+  guestWishlistId?: string;
+}
+
+// ============================================================================
+// Extended Auth Types with Guest Token Support
+// ============================================================================
+
+/**
+ * Login request with optional guest tokens for merging
+ */
+interface LoginRequestWithGuest extends LoginRequest {
+  guestCartId?: string;
+  guestWishlistId?: string;
+}
+
+/**
+ * Register request with optional guest tokens for merging
+ */
+interface RegisterRequestWithGuest extends RegisterRequest {
+  guestCartId?: string;
+  guestWishlistId?: string;
+}

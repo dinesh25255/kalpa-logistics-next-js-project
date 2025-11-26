@@ -29,6 +29,8 @@ import Link from "next/link";
 import { NavLink } from "../shared/NavLink";
 import Image from "next/image";
 import images from "@/config/image.config";
+import { useCart } from "@/hooks/useCart";
+import { useWishlist } from "@/hooks/useWishlist";
 
 const Header = () => {
   const router = useRouter();
@@ -40,8 +42,9 @@ const Header = () => {
     (state: RootState) => state.auth
   );
 
-  const cartItems = useSelector((state: RootState) => state.cart.items);
-  const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
+  // Get cart and wishlist data from custom hooks
+  const { cart } = useCart();
+  const { wishlist } = useWishlist();
   const theme = useSelector((state: RootState) => state.theme.mode);
 
   return (
@@ -184,9 +187,9 @@ const Header = () => {
               className="relative"
             >
               <Heart className="h-6 w-6" />
-              {wishlistItems.length > 0 && (
+              {wishlist.totalItems > 0 && (
                 <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-secondary text-orange-500 text-xs flex items-center justify-center">
-                  {wishlistItems.length}
+                  {wishlist.totalItems}
                 </span>
               )}
             </Button>
@@ -199,9 +202,9 @@ const Header = () => {
               onClick={() => router.push("/cart")}
             >
               <ShoppingCart className="h-6 w-6" />
-              {cartItems.length > 0 && (
+              {cart.totalItems > 0 && (
                 <span className="absolute -top-1 -right-1 h-5 w-5 rounded-full bg-secondary text-orange-500 text-xs flex items-center justify-center">
-                  {cartItems.length}
+                  {cart.totalItems}
                 </span>
               )}
             </Button>
