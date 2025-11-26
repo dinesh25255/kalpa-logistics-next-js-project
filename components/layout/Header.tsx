@@ -11,6 +11,7 @@ import {
   Sun,
   Moon,
   User,
+  LayoutDashboard,
 } from "lucide-react";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "@/store/store";
@@ -32,8 +33,12 @@ import images from "@/config/image.config";
 const Header = () => {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const dispatch = useDispatch();
+
+  // Get auth state from Redux
+  const { isAuthenticated, user } = useSelector(
+    (state: RootState) => state.auth
+  );
 
   const cartItems = useSelector((state: RootState) => state.cart.items);
   const wishlistItems = useSelector((state: RootState) => state.wishlist.items);
@@ -50,12 +55,47 @@ const Header = () => {
           </div>
 
           <div className="flex items-center gap-4">
-            {isLoggedIn ? (
-              <Link href={"/profile"}>My Account</Link>
+            {isAuthenticated ? (
+              <>
+                {user?.role === "admin" && (
+                  <Link
+                    href={"/admin/dashboard"}
+                    className="hover:text-orange-500 transition-colors"
+                  >
+                    Dashboard
+                  </Link>
+                )}
+                {user?.role === "vendor" && (
+                  <Link
+                    href={"/vendor/dashboard"}
+                    className="hover:text-orange-500 transition-colors"
+                  >
+                    Dashboard
+                  </Link>
+                )}
+                {user?.role === "customer" && (
+                  <Link
+                    href={"/profile"}
+                    className="hover:text-orange-500 transition-colors"
+                  >
+                    My Account
+                  </Link>
+                )}
+              </>
             ) : (
               <>
-                <Link href={"/auth"}>Login</Link>
-                <Link href={"/auth"}>Registration</Link>
+                <Link
+                  href={"/auth"}
+                  className="hover:text-orange-500 transition-colors"
+                >
+                  Login
+                </Link>
+                <Link
+                  href={"/auth"}
+                  className="hover:text-orange-500 transition-colors"
+                >
+                  Registration
+                </Link>
               </>
             )}
           </div>
@@ -166,14 +206,31 @@ const Header = () => {
               )}
             </Button>
 
-            {/* Auth/Profile */}
-            {isLoggedIn ? (
+            {/* Auth/Profile/Dashboard */}
+            {isAuthenticated ? (
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={() => router.push("/profile")}
+                onClick={() => {
+                  if (user?.role === "admin") {
+                    router.push("/admin/dashboard");
+                  } else if (user?.role === "vendor") {
+                    router.push("/vendor/dashboard");
+                  } else {
+                    router.push("/profile");
+                  }
+                }}
+                title={
+                  user?.role === "admin" || user?.role === "vendor"
+                    ? "Dashboard"
+                    : "My Account"
+                }
               >
-                <User className="h-5 w-5" />
+                {user?.role === "admin" || user?.role === "vendor" ? (
+                  <LayoutDashboard className="h-5 w-5" />
+                ) : (
+                  <User className="h-5 w-5" />
+                )}
               </Button>
             ) : (
               <Button

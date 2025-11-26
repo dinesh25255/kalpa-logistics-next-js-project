@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AdminDashboardLayout from "@/components/layout/AdminDashboardLayout";
+import ProtectedRoute from "@/components/shared/ProtectedRoute";
 
 export const metadata: Metadata = {
   title: "Admin Dashboard - Kalpamart",
@@ -11,5 +12,9 @@ export default function layout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <AdminDashboardLayout>{children}</AdminDashboardLayout>;
+  return (
+    <ProtectedRoute allowedRoles={["admin"]}>
+      <AdminDashboardLayout>{children}</AdminDashboardLayout>
+    </ProtectedRoute>
+  );
 }

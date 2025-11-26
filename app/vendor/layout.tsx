@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import VendorDashboardLayout from "@/components/layout/VendorDashboardLayout";
+import ProtectedRoute from "@/components/shared/ProtectedRoute";
 
 export const metadata: Metadata = {
   title: "Vendor Dashboard - Kalpamart",
@@ -11,5 +12,9 @@ export default function layout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return <VendorDashboardLayout>{children}</VendorDashboardLayout>;
+  return (
+    <ProtectedRoute allowedRoles={["vendor"]}>
+      <VendorDashboardLayout>{children}</VendorDashboardLayout>
+    </ProtectedRoute>
+  );
 }

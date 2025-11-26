@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,9 +38,13 @@ type AuthFormData = z.infer<typeof authSchema>;
 
 export default function Auth() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [apiError, setApiError] = useState<string>("");
+
+  // Prevent duplicate toast in React Strict Mode
+  const hasShownToast = useRef(false);
 
   // RTK Query mutations
   const [register, { isLoading: isRegistering }] = useRegisterMutation();
@@ -62,6 +66,17 @@ export default function Auth() {
   });
 
   const currentMode = watch("mode");
+
+  // Show toast if redirected from protected route
+  useEffect(() => {
+    const redirect = searchParams.get("redirect");
+    if (redirect === "login-required" && !hasShownToast.current) {
+      hasShownToast.current = true;
+      toast.error("Login Required!", {
+        description: "Please login to access this page",
+      });
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     setApiError(""); // Clear API error when switching modes
@@ -116,7 +131,7 @@ export default function Auth() {
         } else if (userRole === "vendor") {
           router.push("/vendor/dashboard");
         } else {
-          router.push("/home");
+          router.push("/");
         }
       }
     } catch (err: any) {

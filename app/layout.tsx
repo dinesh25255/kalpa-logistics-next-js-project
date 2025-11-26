@@ -30,7 +30,7 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         <ReduxProvider>{children}</ReduxProvider>
-        <Toaster />
+        <Toaster position="top-right" richColors duration={3000} />
       </body>
     </html>
   );
