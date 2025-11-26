@@ -1,15 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, AlertCircle } from "lucide-react";
+import { toast } from "sonner";
 
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
+
+// RTK Query hooks
+import { useRegisterMutation, useLoginMutation } from "@/store/api/authApi";
 
 // -----------------------------
 // ZOD SCHEMAS
@@ -32,15 +37,21 @@ const authSchema = z.discriminatedUnion("mode", [loginSchema, signupSchema]);
 type AuthFormData = z.infer<typeof authSchema>;
 
 export default function Auth() {
+  const router = useRouter();
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
+  const [apiError, setApiError] = useState<string>("");
+
+  // RTK Query mutations
+  const [register, { isLoading: isRegistering }] = useRegisterMutation();
+  const [login, { isLoading: isLoggingIn }] = useLoginMutation();
 
   const {
-    register,
+    register: registerField,
     handleSubmit,
     reset,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors },
   } = useForm<AuthFormData>({
     resolver: zodResolver(authSchema),
     defaultValues: {
@@ -53,6 +64,7 @@ export default function Auth() {
   const currentMode = watch("mode");
 
   useEffect(() => {
+    setApiError(""); // Clear API error when switching modes
     reset(
       isLogin
         ? {
@@ -70,9 +82,69 @@ export default function Auth() {
   }, [isLogin, reset]);
 
   const onSubmit = async (data: AuthFormData) => {
-    console.log("Form Submitted:", data);
-    await new Promise((res) => setTimeout(res, 800));
+    setApiError(""); // Clear previous errors
+
+    try {
+      if (data.mode === "signup") {
+        // Register user
+        const response = await register({
+          name: data.fullName,
+          email: data.email,
+          password: data.password,
+          role: "customer", // Default role for public signup
+        }).unwrap();
+
+        // Show success message
+        toast.success(response.message || "Registration successful!");
+
+        // Navigate to home page
+        router.push("/home");
+      } else {
+        // Login user
+        const response = await login({
+          email: data.email,
+          password: data.password,
+        }).unwrap();
+
+        // Show success message
+        toast.success(response.message || "Login successful!");
+
+        // Navigate based on user role
+        const userRole = response.data.user.role;
+        if (userRole === "admin") {
+          router.push("/admin/dashboard");
+        } else if (userRole === "vendor") {
+          router.push("/vendor/dashboard");
+        } else {
+          router.push("/home");
+        }
+      }
+    } catch (err: any) {
+      // Handle API errors
+      console.error("Authentication error:", err);
+
+      let errorMessage = "An error occurred. Please try again.";
+
+      if (err.data) {
+        // Extract error message from API response
+        errorMessage = err.data.message || errorMessage;
+
+        // Handle validation errors if they exist
+        if (err.data.errors && Array.isArray(err.data.errors)) {
+          errorMessage = err.data.errors.join(", ");
+        }
+      } else if (err.error) {
+        errorMessage = err.error;
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+
+      setApiError(errorMessage);
+      toast.error(errorMessage);
+    }
   };
+
+  const isSubmitting = isRegistering || isLoggingIn;
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-linear-to-br from-background via-background to-primary/5 px-4">
@@ -94,13 +166,21 @@ export default function Auth() {
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+            {/* API Error Display */}
+            {apiError && (
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex items-start gap-2">
+                <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+                <p className="text-sm text-destructive">{apiError}</p>
+              </div>
+            )}
+
             {currentMode === "signup" && (
               <div className="space-y-2">
                 <Label htmlFor="fullName">Full Name</Label>
                 <Input
                   id="fullName"
                   placeholder="John Doe"
-                  {...register("fullName")}
+                  {...registerField("fullName")}
                 />
 
                 {"fullName" in errors && errors.fullName && (
@@ -117,7 +197,7 @@ export default function Auth() {
                 id="email"
                 type="email"
                 placeholder="you@example.com"
-                {...register("email")}
+                {...registerField("email")}
               />
               {errors.email && (
                 <p className="text-red-500 text-sm">{errors.email.message}</p>
@@ -131,7 +211,7 @@ export default function Auth() {
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
-                  {...register("password")}
+                  {...registerField("password")}
                 />
                 <button
                   type="button"
