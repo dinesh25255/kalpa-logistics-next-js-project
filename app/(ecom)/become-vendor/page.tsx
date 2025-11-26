@@ -60,7 +60,7 @@ const BecomeVendor = () => {
 
         <Button
           size="lg"
-          onClick={() => navigate.push("/auth")}
+          onClick={() => navigate.push("/vendor-signup")}
           className="bg-orange-500 hover:bg-orange-600"
         >
           Start Selling Now

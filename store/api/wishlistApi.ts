@@ -33,7 +33,7 @@ export const wishlistApi = baseApi.injectEndpoints({
       query: (data) => {
         const guestWishlistId = getGuestWishlistId();
         return {
-          url: "/wishlist/add",
+          url: "/wishlist/toggle",
           method: "POST",
           body: {
             ...data,

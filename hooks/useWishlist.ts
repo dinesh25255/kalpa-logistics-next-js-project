@@ -99,7 +99,9 @@ export function useWishlist() {
    * Check if a product is in the wishlist
    */
   const isInWishlist = (productId: string): boolean => {
-    return wishlist.items.some((item) => item.productId === productId);
+    return (
+      wishlist?.items?.some((item) => item.productId === productId) || false
+    );
   };
 
   // Extract wishlist data or provide defaults
