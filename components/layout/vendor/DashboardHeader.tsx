@@ -11,13 +11,46 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLogoutMutation } from "@/store/api/authApi";
+import { toast } from "sonner";
 
 export const DashboardHeader = () => {
   const [query, setQuery] = useState<string>("");
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+  const [logout, { isLoading: isLoggingOut }] = useLogoutMutation();
+  const handleSignOut = async () => {
+    try {
+      // Call logout API
+      await logout().unwrap();
+
+      // Show success message
+      toast.success("Logged out successfully!");
+      // Redirect to home page
+      router.push("/");
+    } catch (error: any) {
+      // Even if API fails, we still logout locally (state is cleared in authApi)
+      console.error("Logout error:", error);
+
+      // Show error but still redirect
+      toast.error("Logged out locally");
+      router.push("/");
+    }
+  };
+
   const router = useRouter();
 
   // update query in URL as user types
@@ -87,9 +120,36 @@ export const DashboardHeader = () => {
               <Link href={"/vendor/settings"}>Settings</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Logout</DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setShowLogoutDialog(true)}
+              className="text-red-600 focus:text-red-600"
+            >
+              Logout
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                Are you sure you want to logout?
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                You will be redirected to the home page.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleSignOut}
+                className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+              >
+                {isLoggingOut ? "Logging out..." : "Logout"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </header>
   );

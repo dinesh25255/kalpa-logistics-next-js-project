@@ -14,6 +14,7 @@ import {
   Megaphone,
   Shield,
   FolderTree,
+  MapPin,
 } from "lucide-react";
 import { NavLink } from "@/components/shared/NavLink";
 import {
@@ -48,6 +49,7 @@ const managementItems = [
   { title: "Products", url: "/admin/products", icon: Package },
   { title: "Orders", url: "/admin/orders", icon: ShoppingCart },
   { title: "Categories", url: "/admin/categories", icon: FolderTree },
+  { title: "Locations", url: "/admin/location", icon: MapPin },
 ];
 
 const financeItems = [

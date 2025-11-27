@@ -129,6 +129,9 @@ export const baseApi = createApi({
     "Review",
     "Campaign",
     "Coupon",
+    "Province",
+    "District",
+    "City",
   ],
   endpoints: () => ({}),
 });

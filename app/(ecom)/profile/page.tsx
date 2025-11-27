@@ -9,10 +9,21 @@ import { useRouter } from "next/navigation";
 import { useLogoutMutation } from "@/store/api/authApi";
 import { toast } from "sonner";
 import ProtectedRoute from "@/components/shared/ProtectedRoute";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const Profile = () => {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
   const [profile, setProfile] = useState({
     full_name: "Animesh Dahal",
     phone: "9865410868",
@@ -72,7 +83,7 @@ const Profile = () => {
                 Wishlist
               </button>
               <button
-                onClick={handleSignOut}
+                onClick={() => setShowLogoutDialog(true)}
                 disabled={isLoggingOut}
                 className="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-destructive/10 text-destructive disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -133,6 +144,28 @@ const Profile = () => {
           </div>
         </div>
       </div>
+
+      <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Are you sure you want to logout?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              You will be redirected to the home page.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleSignOut}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              {isLoggingOut ? "Logging out..." : "Logout"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </ProtectedRoute>
   );
 };

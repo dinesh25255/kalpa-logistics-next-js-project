@@ -113,7 +113,7 @@ export default function Auth() {
         toast.success(response.message || "Registration successful!");
 
         // Navigate to home page
-        router.push("/home");
+        router.push("/");
       } else {
         // Login user
         const response = await login({
@@ -144,8 +144,12 @@ export default function Auth() {
         // Extract error message from API response
         errorMessage = err.data.message || errorMessage;
 
-        // Handle validation errors if they exist
-        if (err.data.errors && Array.isArray(err.data.errors)) {
+        // Handle validation errors if they exist and are not empty
+        if (
+          err.data.errors &&
+          Array.isArray(err.data.errors) &&
+          err.data.errors.length > 0
+        ) {
           errorMessage = err.data.errors.join(", ");
         }
       } else if (err.error) {
