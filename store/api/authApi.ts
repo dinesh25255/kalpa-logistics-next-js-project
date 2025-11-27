@@ -45,7 +45,7 @@ export const authApi = baseApi.injectEndpoints({
             setCredentials({
               user: data.data.user,
               accessToken: data.data.accessToken,
-              refreshToken: refreshToken || undefined,
+              refreshToken: data.data.refreshToken || refreshToken || undefined,
             })
           );
 
@@ -91,7 +91,7 @@ export const authApi = baseApi.injectEndpoints({
             setCredentials({
               user: data.data.user,
               accessToken: data.data.accessToken,
-              refreshToken: refreshToken || undefined,
+              refreshToken: data.data.refreshToken || refreshToken || undefined,
             })
           );
 

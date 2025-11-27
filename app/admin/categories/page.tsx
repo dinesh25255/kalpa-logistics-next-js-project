@@ -1,6 +1,13 @@
 "use client";
 import { useState } from "react";
-import { Plus, Edit, Trash2, GripVertical, ChevronRight } from "lucide-react";
+import {
+  Plus,
+  Edit,
+  Trash2,
+  GripVertical,
+  ChevronRight,
+  Loader2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -13,79 +20,107 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { CategoryForm } from "./_components/CategoryForm";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-
-const mockCategories = [
-  {
-    id: "1",
-    name: "Electronics",
-    slug: "electronics",
-    description: "Electronic devices and accessories",
-    parent: null,
-    products: 150,
-    status: "active",
-    subcategories: [
-      { id: "1-1", name: "Smartphones", products: 45 },
-      { id: "1-2", name: "Laptops", products: 32 },
-      { id: "1-3", name: "Accessories", products: 73 },
-    ],
-  },
-  {
-    id: "2",
-    name: "Fashion",
-    slug: "fashion",
-    description: "Clothing and fashion accessories",
-    parent: null,
-    products: 280,
-    status: "active",
-    subcategories: [
-      { id: "2-1", name: "Men's Wear", products: 120 },
-      { id: "2-2", name: "Women's Wear", products: 160 },
-    ],
-  },
-  {
-    id: "3",
-    name: "Home & Living",
-    slug: "home-living",
-    description: "Furniture and home decor",
-    parent: null,
-    products: 95,
-    status: "active",
-    subcategories: [
-      { id: "3-1", name: "Furniture", products: 45 },
-      { id: "3-2", name: "Decor", products: 50 },
-    ],
-  },
-];
+  useGetCategoriesQuery,
+  useDeleteCategoryMutation,
+  useToggleCategoryStatusMutation,
+} from "@/store/api/categoryApi";
+import { Category } from "@/types/category";
+import { toast } from "sonner";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const Categories = () => {
+  const { data: categoriesData, isLoading } = useGetCategoriesQuery();
+  const [deleteCategory] = useDeleteCategoryMutation();
+  const [toggleStatus] = useToggleCategoryStatusMutation();
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [editingCategory, setEditingCategory] = useState<
-    (typeof mockCategories)[0] | null
-  >(null);
-  const [expandedCategories, setExpandedCategories] = useState<string[]>(["1"]);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
 
   const toggleCategory = (id: string) => {
     setExpandedCategories((prev) =>
       prev.includes(id) ? prev.filter((catId) => catId !== id) : [...prev, id]
     );
   };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+    try {
+      await deleteCategory(deleteId).unwrap();
+      toast.success("Category deleted successfully");
+      setDeleteId(null);
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to delete category");
+    }
+  };
+
+  const handleToggleStatus = async (id: string) => {
+    try {
+      await toggleStatus(id).unwrap();
+      toast.success("Category status updated");
+    } catch (error: any) {
+      toast.error(error?.data?.message || "Failed to update status");
+    }
+  };
+
+  const handleEdit = (category: Category) => {
+    setEditingCategory(category);
+    setIsDialogOpen(true);
+  };
+
+  const handleCreate = () => {
+    setEditingCategory(null);
+    setIsDialogOpen(true);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="container mx-auto p-6 space-y-6">
+        <div className="flex justify-between items-center">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-10 w-32" />
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+        </div>
+        <Skeleton className="h-[400px]" />
+      </div>
+    );
+  }
+
+  const categories = categoriesData?.data || [];
+
+  // Calculate stats
+  const totalCategories = categories.length;
+  const totalSubcategories = categories.reduce(
+    (acc: number, cat: Category) => acc + (cat.children?.length || 0),
+    0
+  );
+  // Assuming products count is available or we sum it up if provided
+  const totalProducts = categories.reduce(
+    (acc: number, cat: Category) =>
+      acc +
+      (cat.products || 0) +
+      (cat.children?.reduce(
+        (sum: number, sub: Category) => sum + (sub.products || 0),
+        0
+      ) || 0),
+    0
+  );
 
   return (
     <div className="container mx-auto p-6 space-y-6">
@@ -96,7 +131,7 @@ const Categories = () => {
             Manage product categories and subcategories
           </p>
         </div>
-        <Button onClick={() => setIsDialogOpen(true)}>
+        <Button onClick={handleCreate}>
           <Plus className="mr-2 h-4 w-4" />
           Add Category
         </Button>
@@ -110,7 +145,7 @@ const Categories = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{mockCategories.length}</div>
+            <div className="text-2xl font-bold">{totalCategories}</div>
             <p className="text-xs text-muted-foreground">Main categories</p>
           </CardContent>
         </Card>
@@ -119,12 +154,7 @@ const Categories = () => {
             <CardTitle className="text-sm font-medium">Subcategories</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {mockCategories.reduce(
-                (acc, cat) => acc + cat.subcategories.length,
-                0
-              )}
-            </div>
+            <div className="text-2xl font-bold">{totalSubcategories}</div>
             <p className="text-xs text-muted-foreground">Nested categories</p>
           </CardContent>
         </Card>
@@ -135,9 +165,7 @@ const Categories = () => {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {mockCategories.reduce((acc, cat) => acc + cat.products, 0)}
-            </div>
+            <div className="text-2xl font-bold">{totalProducts}</div>
             <p className="text-xs text-muted-foreground">
               Across all categories
             </p>
@@ -162,172 +190,171 @@ const Categories = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockCategories.map((category) => (
-                <>
-                  <TableRow key={category.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-6 w-6"
-                          onClick={() => toggleCategory(category.id)}
-                        >
-                          <ChevronRight
-                            className={`h-4 w-4 transition-transform ${
-                              expandedCategories.includes(category.id)
-                                ? "rotate-90"
-                                : ""
-                            }`}
-                          />
-                        </Button>
-                        <GripVertical className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div>
-                        <div className="font-medium">{category.name}</div>
-                        <div className="text-sm text-muted-foreground">
-                          {category.description}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <code className="text-xs bg-muted px-2 py-1 rounded">
-                        {category.slug}
-                      </code>
-                    </TableCell>
-                    <TableCell>{category.products}</TableCell>
-                    <TableCell>
-                      <Badge variant="default">{category.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => {
-                            setEditingCategory(category);
-                            setIsDialogOpen(true);
-                          }}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
-                        <Button variant="ghost" size="icon">
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                  {expandedCategories.includes(category.id) &&
-                    category.subcategories.map((sub) => (
-                      <TableRow key={sub.id} className="bg-muted/50">
-                        <TableCell></TableCell>
-                        <TableCell className="pl-12">
-                          <div className="font-medium text-sm">
-                            ↳ {sub.name}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <code className="text-xs bg-background px-2 py-1 rounded">
-                            {category.slug}/
-                            {sub.name.toLowerCase().replace(/\s+/g, "-")}
-                          </code>
-                        </TableCell>
-                        <TableCell>{sub.products}</TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">active</Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            <Button variant="ghost" size="icon">
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button variant="ghost" size="icon">
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                </>
+              {categories.map((category) => (
+                <CategoryRow
+                  key={category._id}
+                  category={category}
+                  level={0}
+                  expandedCategories={expandedCategories}
+                  toggleCategory={toggleCategory}
+                  handleEdit={handleEdit}
+                  setDeleteId={setDeleteId}
+                  handleToggleStatus={handleToggleStatus}
+                />
               ))}
+              {categories.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="text-center h-24">
+                    No categories found.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
 
-      <Dialog
+      <CategoryForm
         open={isDialogOpen}
-        onOpenChange={(open) => {
-          setIsDialogOpen(open);
-          if (!open) setEditingCategory(null);
-        }}
+        onOpenChange={setIsDialogOpen}
+        initialData={editingCategory}
+      />
+
+      <AlertDialog
+        open={!!deleteId}
+        onOpenChange={(open) => !open && setDeleteId(null)}
       >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>
-              {editingCategory ? "Edit Category" : "Add New Category"}
-            </DialogTitle>
-            <DialogDescription>
-              {editingCategory
-                ? "Update category information"
-                : "Create a new product category"}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label htmlFor="name">Category Name</Label>
-              <Input
-                id="name"
-                placeholder="e.g., Electronics"
-                defaultValue={editingCategory?.name}
-              />
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete the
+              category and its subcategories.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              className="bg-destructive hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+};
+
+interface CategoryRowProps {
+  category: Category;
+  level: number;
+  expandedCategories: string[];
+  toggleCategory: (id: string) => void;
+  handleEdit: (category: Category) => void;
+  setDeleteId: (id: string) => void;
+  handleToggleStatus: (id: string) => void;
+}
+
+const CategoryRow = ({
+  category,
+  level,
+  expandedCategories,
+  toggleCategory,
+  handleEdit,
+  setDeleteId,
+  handleToggleStatus,
+}: CategoryRowProps) => {
+  const hasChildren = category.children && category.children.length > 0;
+  const isExpanded = expandedCategories.includes(category._id);
+
+  return (
+    <>
+      <TableRow className={level > 0 ? "bg-muted/30" : ""}>
+        <TableCell>
+          <div
+            className="flex items-center gap-2"
+            style={{ paddingLeft: `${level * 1.5}rem` }}
+          >
+            {hasChildren ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6"
+                onClick={() => toggleCategory(category._id)}
+              >
+                <ChevronRight
+                  className={`h-4 w-4 transition-transform ${
+                    isExpanded ? "rotate-90" : ""
+                  }`}
+                />
+              </Button>
+            ) : (
+              <div className="w-6" />
+            )}
+            <GripVertical className="h-4 w-4 text-muted-foreground" />
+          </div>
+        </TableCell>
+        <TableCell>
+          <div>
+            <div className="font-medium">
+              {level > 0 && "↳ "} {category.name}
             </div>
-            <div>
-              <Label htmlFor="slug">Slug</Label>
-              <Input
-                id="slug"
-                placeholder="e.g., electronics"
-                defaultValue={editingCategory?.slug}
-              />
-            </div>
-            <div>
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                placeholder="Brief category description"
-                defaultValue={editingCategory?.description}
-              />
-            </div>
-            <div>
-              <Label htmlFor="parent">Parent Category</Label>
-              <Select defaultValue={editingCategory?.parent || "none"}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select parent" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">None (Top Level)</SelectItem>
-                  {mockCategories.map((cat) => (
-                    <SelectItem key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="text-sm text-muted-foreground">
+              {category.description}
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-              Cancel
+        </TableCell>
+        <TableCell>
+          <code className="text-xs bg-muted px-2 py-1 rounded">
+            {category.slug}
+          </code>
+        </TableCell>
+        <TableCell>{category.products || 0}</TableCell>
+        <TableCell>
+          <Badge
+            variant={category.active ? "default" : "secondary"}
+            className="cursor-pointer"
+            onClick={() => handleToggleStatus(category._id)}
+          >
+            {category.active ? "Active" : "Inactive"}
+          </Badge>
+        </TableCell>
+        <TableCell className="text-right">
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => handleEdit(category)}
+            >
+              <Edit className="h-4 w-4" />
             </Button>
-            <Button onClick={() => setIsDialogOpen(false)}>
-              {editingCategory ? "Update" : "Create"} Category
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-destructive hover:text-destructive"
+              onClick={() => setDeleteId(category._id)}
+            >
+              <Trash2 className="h-4 w-4" />
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+          </div>
+        </TableCell>
+      </TableRow>
+      {isExpanded &&
+        category.children?.map((child) => (
+          <CategoryRow
+            key={child._id}
+            category={child}
+            level={level + 1}
+            expandedCategories={expandedCategories}
+            toggleCategory={toggleCategory}
+            handleEdit={handleEdit}
+            setDeleteId={setDeleteId}
+            handleToggleStatus={handleToggleStatus}
+          />
+        ))}
+    </>
   );
 };
 

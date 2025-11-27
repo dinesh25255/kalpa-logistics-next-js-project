@@ -76,6 +76,7 @@ interface RegisterRequest {
 interface RegisterResponseData {
   user: User;
   accessToken: string;
+  refreshToken: string;
 }
 
 /**
@@ -97,6 +98,7 @@ interface LoginRequest {
 interface LoginResponseData {
   user: User;
   accessToken: string;
+  refreshToken: string;
 }
 
 /**

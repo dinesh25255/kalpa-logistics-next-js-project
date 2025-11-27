@@ -26,6 +26,12 @@ const baseQuery = fetchBaseQuery({
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState).auth?.accessToken;
 
+    // Check for skip auth header
+    if (headers.has("X-Skip-Auth")) {
+      headers.delete("X-Skip-Auth");
+      return headers;
+    }
+
     // Set content type
     if (!headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
@@ -81,14 +87,15 @@ const baseQueryWithReauth: BaseQueryFn<
             url: "/auth/refresh-token",
             method: "POST",
             body: { refreshToken },
+            headers: { "X-Skip-Auth": "true" },
           },
           api,
           extraOptions
         );
 
-        if (refreshResult.data) {
-          const refreshData = refreshResult.data as RefreshTokenResponse;
+        const refreshData = refreshResult.data as RefreshTokenResponse;
 
+        if (refreshData?.success && refreshData?.data?.accessToken) {
           // Store the new access token
           api.dispatch(updateAccessToken(refreshData.data.accessToken));
 
