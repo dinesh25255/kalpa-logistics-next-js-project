@@ -8,10 +8,10 @@ import {
 import type { RootState } from "../store";
 import { updateAccessToken, logout } from "../slices/authSlice";
 import { Mutex } from "async-mutex";
+import { environment } from "../../lib/environments";
 
 // Constants
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:3000/api/v1";
+const API_BASE_URL = environment.baseUrl;
 
 // Mutex to prevent multiple simultaneous refresh attempts
 const mutex = new Mutex();

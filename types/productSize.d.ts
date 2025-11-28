@@ -21,11 +21,7 @@ export interface ProductSize {
  */
 export interface CreateProductSizeRequest {
   title: string;
-  categoryId: {
-    _id: string;
-    name: string;
-    slug: string;
-  };
+  categoryId: string;
   standard: string;
 }
 

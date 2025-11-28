@@ -82,6 +82,10 @@ export const locationApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["District"],
     }),
+    getDistrictsByProvince: builder.query<ApiResponse<District[]>, string>({
+      query: (provinceId) => `/locations/districts?provinceId=${provinceId}`,
+      providesTags: ["District"],
+    }),
 
     // Cities
     getCities: builder.query<ApiResponse<City[]>, void>({
@@ -111,6 +115,10 @@ export const locationApi = baseApi.injectEndpoints({
       }),
       invalidatesTags: ["City"],
     }),
+    getCitiesByDistrict: builder.query<ApiResponse<City[]>, string>({
+      query: (districtId) => `/locations/cities?districtId=${districtId}`,
+      providesTags: ["City"],
+    }),
   }),
 });
 
@@ -120,10 +128,12 @@ export const {
   useUpdateProvinceMutation,
   useDeleteProvinceMutation,
   useGetDistrictsQuery,
+  useGetDistrictsByProvinceQuery,
   useCreateDistrictMutation,
   useUpdateDistrictMutation,
   useDeleteDistrictMutation,
   useGetCitiesQuery,
+  useGetCitiesByDistrictQuery,
   useCreateCityMutation,
   useUpdateCityMutation,
   useDeleteCityMutation,
