@@ -76,6 +76,14 @@ export default function Auth() {
         description: "Please login to access this page",
       });
     }
+
+    if (redirect === "vendor-signup" && !hasShownToast.current) {
+      hasShownToast.current = true;
+      toast.success(
+        "Vendor registration successful! Your role has been updated. Please sign in again to continue.",
+        { duration: 5000 }
+      );
+    }
   }, [searchParams]);
 
   useEffect(() => {
