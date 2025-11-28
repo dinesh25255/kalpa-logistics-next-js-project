@@ -104,10 +104,19 @@ const Categories = () => {
 
   const categories = categoriesData?.data || [];
 
+  // Helper to count all descendants recursively
+  const countDescendants = (category: Category): number => {
+    if (!category.children || category.children.length === 0) return 0;
+    return category.children.reduce(
+      (acc, child) => acc + 1 + countDescendants(child),
+      0
+    );
+  };
+
   // Calculate stats
   const totalCategories = categories.length;
   const totalSubcategories = categories.reduce(
-    (acc: number, cat: Category) => acc + (cat.children?.length || 0),
+    (acc: number, cat: Category) => acc + countDescendants(cat),
     0
   );
   // Assuming products count is available or we sum it up if provided
@@ -182,6 +191,7 @@ const Categories = () => {
             <TableHeader>
               <TableRow>
                 <TableHead className="w-12"></TableHead>
+                <TableHead className="w-12">SN</TableHead>
                 <TableHead>Category</TableHead>
                 <TableHead>Slug</TableHead>
                 <TableHead>Products</TableHead>
@@ -190,11 +200,12 @@ const Categories = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {categories.map((category) => (
+              {categories.map((category, index) => (
                 <CategoryRow
                   key={category._id}
                   category={category}
                   level={0}
+                  index={index}
                   expandedCategories={expandedCategories}
                   toggleCategory={toggleCategory}
                   handleEdit={handleEdit}
@@ -250,6 +261,7 @@ const Categories = () => {
 interface CategoryRowProps {
   category: Category;
   level: number;
+  index: number;
   expandedCategories: string[];
   toggleCategory: (id: string) => void;
   handleEdit: (category: Category) => void;
@@ -260,6 +272,7 @@ interface CategoryRowProps {
 const CategoryRow = ({
   category,
   level,
+  index,
   expandedCategories,
   toggleCategory,
   handleEdit,
@@ -268,6 +281,18 @@ const CategoryRow = ({
 }: CategoryRowProps) => {
   const hasChildren = category.children && category.children.length > 0;
   const isExpanded = expandedCategories.includes(category._id);
+
+  // Helper to count all descendants recursively (duplicated here for row access or could be passed down)
+  const countDescendants = (cat: Category): number => {
+    if (!cat.children || cat.children.length === 0) return 0;
+    return cat.children.reduce(
+      (acc, child) => acc + 1 + countDescendants(child),
+      0
+    );
+  };
+
+  const descendantsCount = countDescendants(category);
+  const showCount = level <= 1 || descendantsCount > 0;
 
   return (
     <>
@@ -297,9 +322,17 @@ const CategoryRow = ({
           </div>
         </TableCell>
         <TableCell>
+          <span className="text-muted-foreground">{index + 1}</span>
+        </TableCell>
+        <TableCell>
           <div>
             <div className="font-medium">
-              {level > 0 && "↳ "} {category.name}
+              {level > 0 && "↳ "} {category.name}{" "}
+              {showCount && (
+                <span className="text-muted-foreground ml-1">
+                  ({descendantsCount})
+                </span>
+              )}
             </div>
             <div className="text-sm text-muted-foreground">
               {category.description}
@@ -342,11 +375,12 @@ const CategoryRow = ({
         </TableCell>
       </TableRow>
       {isExpanded &&
-        category.children?.map((child) => (
+        category.children?.map((child, index) => (
           <CategoryRow
             key={child._id}
             category={child}
             level={level + 1}
+            index={index}
             expandedCategories={expandedCategories}
             toggleCategory={toggleCategory}
             handleEdit={handleEdit}

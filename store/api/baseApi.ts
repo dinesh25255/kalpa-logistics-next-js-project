@@ -139,6 +139,8 @@ export const baseApi = createApi({
     "Province",
     "District",
     "City",
+    "ProductColor",
+    "ProductSize",
   ],
   endpoints: () => ({}),
 });

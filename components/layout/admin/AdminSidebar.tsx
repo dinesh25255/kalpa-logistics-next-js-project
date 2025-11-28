@@ -15,6 +15,8 @@ import {
   Shield,
   FolderTree,
   MapPin,
+  Palette,
+  Ruler,
 } from "lucide-react";
 import { NavLink } from "@/components/shared/NavLink";
 import {
@@ -47,6 +49,8 @@ const managementItems = [
   { title: "Vendors", url: "/admin/vendors", icon: Store },
   { title: "Customers", url: "/admin/customers", icon: Users },
   { title: "Products", url: "/admin/products", icon: Package },
+  { title: "Product Colors", url: "/admin/product-colors", icon: Palette },
+  { title: "Product Sizes", url: "/admin/product-sizes", icon: Ruler },
   { title: "Orders", url: "/admin/orders", icon: ShoppingCart },
   { title: "Categories", url: "/admin/categories", icon: FolderTree },
   { title: "Locations", url: "/admin/location", icon: MapPin },

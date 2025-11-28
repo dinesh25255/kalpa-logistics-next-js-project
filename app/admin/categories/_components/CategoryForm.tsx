@@ -65,17 +65,21 @@ export function CategoryForm({
     },
   });
 
-  // Auto-generate slug from name if slug is empty
+  // Auto-generate slug from name
   const watchName = form.watch("name");
   useEffect(() => {
-    if (!initialData && watchName) {
-      const slug = watchName
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
-      const currentSlug = form.getValues("slug");
-      if (!currentSlug || currentSlug === "") {
-        form.setValue("slug", slug);
+    if (!initialData) {
+      const isSlugDirty = form.formState.dirtyFields.slug;
+
+      // Only update if slug hasn't been manually modified by the user
+      if (!isSlugDirty) {
+        const slug = watchName
+          ? watchName
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")
+              .replace(/^-+|-+$/g, "")
+          : "";
+        form.setValue("slug", slug, { shouldValidate: true });
       }
     }
   }, [watchName, initialData, form]);
