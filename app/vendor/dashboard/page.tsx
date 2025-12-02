@@ -24,6 +24,10 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from "recharts";
+import { useGetVendorProfileQuery } from "@/store/api/vendorApi";
+import { useEffect } from "react";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/store";
 
 const stats = [
   {
@@ -143,13 +147,34 @@ const recentOrders = [
 ];
 
 const Dashboard = () => {
+  // Fetch vendor profile on component mount
+  const { data: vendorData, isLoading, error } = useGetVendorProfileQuery();
+  const vendorProfile = useSelector((state: RootState) => state.vendor.profile);
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <p className="text-muted-foreground">
-          Welcome back! Here's what's happening with your store.
+          {isLoading
+            ? "Fetching your store information..."
+            : error
+            ? "Unable to load store information"
+            : `Welcome back, ${vendorProfile?.personalInfo?.name || "Vendor"}!`}
         </p>
+        {vendorProfile?.status && (
+          <span
+            className={`inline-block mt-2 text-xs px-2 py-1 rounded-full capitalize font-medium ${
+              vendorProfile.status === "active"
+                ? "bg-success/10 text-success"
+                : vendorProfile.status === "pending"
+                ? "bg-warning/10 text-warning"
+                : "bg-muted text-muted-foreground"
+            }`}
+          >
+            Status: {vendorProfile.status}
+          </span>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">

@@ -36,6 +36,9 @@ import {
 } from "@/components/ui/tooltip";
 import Image from "next/image";
 import images from "@/config/image.config";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/store";
+import { getImageUrl } from "@/lib/utils";
 const mainNavItems = [
   { title: "Dashboard", url: "/vendor/dashboard", icon: LayoutDashboard },
   { title: "Products", url: "/vendor/products", icon: Package },
@@ -58,6 +61,7 @@ const otherNavItems = [
 
 const AppSidebar = () => {
   const { open } = useSidebar();
+  const vendor = useSelector((state: RootState) => state.vendor);
 
   return (
     <Sidebar collapsible="icon">
@@ -69,16 +73,27 @@ const AppSidebar = () => {
       <SidebarHeader className="border-b border-sidebar-border">
         <NavLink to="/vendor/profile">
           <div className={`flex items-center gap-2 ${open ? "px-2" : ""} py-2`}>
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <Store className="h-5 w-5 text-primary-foreground" />
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center overflow-hidden">
+              {vendor.profile?.shopLogo ? (
+                <Image
+                  src={getImageUrl(vendor.profile.shopLogo)}
+                  alt="Shop Logo"
+                  height={50}
+                  width={50}
+                  className="object-cover rounded-lg"
+                  unoptimized
+                />
+              ) : (
+                <Store className="h-5 w-5 text-primary-foreground" />
+              )}
             </div>
             {open && (
               <div className="flex flex-col">
                 <span className="text-sm font-semibold text-sidebar-foreground">
-                  TechStore Inc.
+                  {vendor?.profile?.name || "SHOP"}
                 </span>
-                <span className="text-xs text-sidebar-foreground/60">
-                  Vendor Dashboard
+                <span className="text-xs text-sidebar-foreground/60 capitalize">
+                  {vendor?.profile?.personalInfo.role || "Vendor"}
                 </span>
               </div>
             )}

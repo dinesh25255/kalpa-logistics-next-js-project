@@ -1,73 +1,289 @@
 "use client";
-import { useState } from "react";
-import { ArrowLeft, Upload, X, Plus, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
+
+import { useEffect, useCallback } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
-interface Variant {
-  id: string;
-  name: string;
-  sku: string;
-  price: string;
-  stock: string;
-}
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 
-const ProductForm = () => {
+import {
+  productSchema,
+  defaultProductValues,
+  type ProductFormValues,
+} from "./_schemas/productSchema";
+import {
+  generateSlug,
+  saveDraft,
+  loadDraft,
+  clearDraft,
+  calculateTotalStock,
+} from "./_lib/productHelpers";
+import {
+  useCreateProductMutation,
+  useGetProductQuery,
+  useUpdateProductMutation,
+} from "@/store/api/productApi";
+
+// Import form section components
+import {
+  BasicInfoCard,
+  PricingInventoryCard,
+  VariantsFieldArray,
+  ImagesUploader,
+  SEOCard,
+  StatusCard,
+} from "./_components";
+
+/**
+ * Product Form Page
+ * Handles both create and edit modes with comprehensive validation
+ * Submits data as FormData to backend
+ */
+const ProductFormPage = () => {
   const router = useRouter();
-  const { id } = useParams();
-  const isEdit = !!id;
+  const params = useParams();
+  const productId = params?.id as string | undefined;
+  const isEdit = !!productId;
 
-  const [images, setImages] = useState<string[]>([]);
-  const [variants, setVariants] = useState<Variant[]>([]);
-  const [hasVariants, setHasVariants] = useState(false);
+  // API Mutations
+  const [createProduct, { isLoading: isCreating }] = useCreateProductMutation();
+  const [updateProduct, { isLoading: isUpdating }] = useUpdateProductMutation();
 
-  const addVariant = () => {
-    setVariants([
-      ...variants,
-      { id: Math.random().toString(), name: "", sku: "", price: "", stock: "" },
-    ]);
-  };
+  // Fetch product data for edit mode
+  const { data: productData, isLoading: isLoadingProduct } = useGetProductQuery(
+    productId!,
+    {
+      skip: !isEdit,
+    }
+  );
 
-  const removeVariant = (id: string) => {
-    setVariants(variants.filter((v) => v.id !== id));
-  };
+  // Form setup with react-hook-form
+  const form = useForm<ProductFormValues>({
+    resolver: zodResolver(productSchema) as any,
+    defaultValues: defaultProductValues,
+    mode: "onBlur",
+    shouldUnregister: false,
+  });
 
-  const updateVariant = (id: string, field: keyof Variant, value: string) => {
-    setVariants(
-      variants.map((v) => (v.id === id ? { ...v, [field]: value } : v))
+  const {
+    control,
+    handleSubmit,
+    watch,
+    setValue,
+    reset,
+    formState: { errors, isDirty },
+  } = form;
+
+  // Watch fields for dynamic behavior
+  const title = watch("title");
+  const hasVariants = watch("hasVariants");
+  const variants = watch("variants");
+  const slug = watch("slug");
+
+  // Auto-generate slug from title
+  useEffect(() => {
+    if (title && !slug && !isEdit) {
+      const generatedSlug = generateSlug(title);
+      setValue("slug", generatedSlug, { shouldValidate: false });
+    }
+  }, [title, slug, isEdit, setValue]);
+
+  // Calculate total stock from variants
+  useEffect(() => {
+    if (hasVariants && variants.length > 0) {
+      const totalStock = calculateTotalStock(variants);
+      setValue("stockQuantity", totalStock, { shouldValidate: false });
+    }
+  }, [hasVariants, variants, setValue]);
+
+  // Load product data for edit mode
+  useEffect(() => {
+    if (productData?.data && isEdit) {
+      const product = productData.data;
+      reset({
+        title: product.title,
+        slug: product.slug,
+        description: product.description,
+        shortDescription: product.shortDescription || "",
+        price: product.price,
+        comparePrice: product.comparePrice,
+        costPrice: product.costPrice,
+        sku: product.sku || "",
+        barcode: product.barcode || "",
+        tags: product.tags || [],
+        categories: product.categories || [],
+        brandId: product.brandId || "",
+        images: product.images || [],
+        colors: product.colors || [],
+        sizes: product.sizes || [],
+        hasVariants: product.variants && product.variants.length > 0,
+        variants: product.variants || [],
+        inventoryStatus: product.inventoryStatus,
+        stockQuantity: product.stockQuantity,
+        status: product.status,
+        seo: product.seo || {},
+      });
+    }
+  }, [productData, isEdit, reset]);
+
+  // Autosave draft every 30 seconds
+  useEffect(() => {
+    if (!isEdit && isDirty) {
+      const interval = setInterval(() => {
+        const formData = form.getValues();
+        saveDraft(formData);
+      }, 30000); // 30 seconds
+
+      return () => clearInterval(interval);
+    }
+  }, [isEdit, isDirty, form]);
+
+  // Load draft on mount (only for create mode)
+  useEffect(() => {
+    if (!isEdit) {
+      const draft = loadDraft();
+      if (draft) {
+        const shouldRestore = window.confirm(
+          "A draft was found. Would you like to restore it?"
+        );
+        if (shouldRestore) {
+          reset(draft);
+          toast.info("Draft restored");
+        } else {
+          clearDraft();
+        }
+      }
+    }
+  }, [isEdit, reset]);
+
+  // Form submission handler - converts to FormData
+  const onSubmit = useCallback(
+    async (data: ProductFormValues) => {
+      try {
+        const formData = new FormData();
+
+        // Basic fields
+        formData.append("title", data.title);
+        formData.append("slug", data.slug || generateSlug(data.title));
+        formData.append("description", data.description);
+        if (data.shortDescription) {
+          formData.append("shortDescription", data.shortDescription);
+        }
+
+        // Pricing
+        formData.append("price", data.price.toString());
+        if (data.comparePrice) {
+          formData.append("comparePrice", data.comparePrice.toString());
+        }
+        if (data.costPrice) {
+          formData.append("costPrice", data.costPrice.toString());
+        }
+
+        // SKU & Barcode
+        if (data.sku) formData.append("sku", data.sku);
+        if (data.barcode) formData.append("barcode", data.barcode);
+
+        // Arrays - send as JSON strings
+        formData.append("tags", JSON.stringify(data.tags));
+        formData.append("categories", JSON.stringify(data.categories));
+        formData.append("colors", JSON.stringify(data.colors));
+        formData.append("sizes", JSON.stringify(data.sizes));
+
+        // Brand
+        if (data.brandId) formData.append("brandId", data.brandId);
+
+        // Images - append File objects
+        if (data.images && Array.isArray(data.images)) {
+          data.images.forEach((image: any) => {
+            if (image instanceof File) {
+              formData.append("images", image);
+            }
+          });
+        }
+
+        // Variants
+        if (data.hasVariants && data.variants.length > 0) {
+          formData.append("variants", JSON.stringify(data.variants));
+        }
+
+        // Inventory
+        formData.append("inventoryStatus", data.inventoryStatus);
+        formData.append("stockQuantity", data.stockQuantity.toString());
+
+        // Status
+        formData.append("status", data.status);
+
+        // SEO
+        formData.append("seo", JSON.stringify(data.seo));
+
+        let response;
+        if (isEdit) {
+          response = await updateProduct({
+            id: productId!,
+            data: formData,
+          }).unwrap();
+        } else {
+          response = await createProduct(formData).unwrap();
+        }
+
+        if (response.success) {
+          toast.success(isEdit ? "Product Updated" : "Product Created", {
+            description: response.message,
+          });
+
+          // Clear draft on successful creation
+          if (!isEdit) {
+            clearDraft();
+          }
+
+          // Redirect to products list
+          router.push("/vendor/products");
+        }
+      } catch (error: any) {
+        console.error("Product submission error:", error);
+
+        // Handle API validation errors
+        if (error?.data?.errors) {
+          toast.error("Validation Error", {
+            description: "Please check the form for errors",
+          });
+        } else {
+          toast.error(
+            isEdit ? "Failed to Update Product" : "Failed to Create Product",
+            {
+              description: error?.data?.message || "An error occurred",
+            }
+          );
+        }
+      }
+    },
+    [isEdit, productId, createProduct, updateProduct, router]
+  );
+
+  // Loading state for edit mode
+  if (isEdit && isLoadingProduct) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
     );
-  };
+  }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast.success(isEdit ? "Product Updated" : "Product Created", {
-      description: isEdit
-        ? "Your product has been updated successfully."
-        : "Your product has been created successfully.",
-    });
-    router.push("/vendor/products");
-  };
+  const isSubmitting = isCreating || isUpdating;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-16">
+      {/* Header */}
       <div className="flex items-center gap-4">
         <Button
           variant="ghost"
           size="icon"
           onClick={() => router.push("/vendor/products")}
+          disabled={isSubmitting}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
@@ -83,291 +299,43 @@ const ProductForm = () => {
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-6">
+      {/* Form */}
+      <form onSubmit={handleSubmit(onSubmit)}>
         <div className="grid gap-6 lg:grid-cols-3">
+          {/* Left Column - Main Content */}
           <div className="lg:col-span-2 space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Product Name</Label>
-                  <Input id="name" placeholder="Enter product name" required />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="Enter product description"
-                    rows={5}
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="category">Category</Label>
-                    <Select>
-                      <SelectTrigger id="category">
-                        <SelectValue placeholder="Select category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="electronics">Electronics</SelectItem>
-                        <SelectItem value="clothing">Clothing</SelectItem>
-                        <SelectItem value="accessories">Accessories</SelectItem>
-                        <SelectItem value="home">Home & Garden</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="sku">SKU</Label>
-                    <Input id="sku" placeholder="Enter SKU" />
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+            <BasicInfoCard control={control} errors={errors} />
 
             {!hasVariants && (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Pricing & Inventory</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <div className="space-y-2">
-                      <Label htmlFor="price">Price</Label>
-                      <Input
-                        id="price"
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
-                        required
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="compare-price">Compare at Price</Label>
-                      <Input
-                        id="compare-price"
-                        type="number"
-                        step="0.01"
-                        placeholder="0.00"
-                      />
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="stock">Stock</Label>
-                      <Input
-                        id="stock"
-                        type="number"
-                        placeholder="0"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="low-stock">Low Stock Threshold</Label>
-                    <Input id="low-stock" type="number" placeholder="10" />
-                  </div>
-                </CardContent>
-              </Card>
+              <PricingInventoryCard control={control} errors={errors} />
             )}
 
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle>Product Variants</CardTitle>
-                  <Switch
-                    checked={hasVariants}
-                    onCheckedChange={setHasVariants}
-                  />
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Enable if product has multiple variants (color, size, etc.)
-                </p>
-              </CardHeader>
-              {hasVariants && (
-                <CardContent className="space-y-4">
-                  {variants.map((variant) => (
-                    <Card key={variant.id}>
-                      <CardContent className="pt-6">
-                        <div className="space-y-4">
-                          <div className="flex items-center justify-between mb-2">
-                            <Label>Variant Details</Label>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => removeVariant(variant.id)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
-                          </div>
-                          <div className="grid gap-4 sm:grid-cols-2">
-                            <div className="space-y-2">
-                              <Label>Variant Name</Label>
-                              <Input
-                                placeholder="e.g., Black, Large"
-                                value={variant.name}
-                                onChange={(e) =>
-                                  updateVariant(
-                                    variant.id,
-                                    "name",
-                                    e.target.value
-                                  )
-                                }
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label>SKU</Label>
-                              <Input
-                                placeholder="Variant SKU"
-                                value={variant.sku}
-                                onChange={(e) =>
-                                  updateVariant(
-                                    variant.id,
-                                    "sku",
-                                    e.target.value
-                                  )
-                                }
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Price</Label>
-                              <Input
-                                type="number"
-                                step="0.01"
-                                placeholder="0.00"
-                                value={variant.price}
-                                onChange={(e) =>
-                                  updateVariant(
-                                    variant.id,
-                                    "price",
-                                    e.target.value
-                                  )
-                                }
-                              />
-                            </div>
-                            <div className="space-y-2">
-                              <Label>Stock</Label>
-                              <Input
-                                type="number"
-                                placeholder="0"
-                                value={variant.stock}
-                                onChange={(e) =>
-                                  updateVariant(
-                                    variant.id,
-                                    "stock",
-                                    e.target.value
-                                  )
-                                }
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={addVariant}
-                    className="w-full"
-                  >
-                    <Plus className="h-4 w-4 mr-2" />
-                    Add Variant
-                  </Button>
-                </CardContent>
-              )}
-            </Card>
+            <VariantsFieldArray
+              control={control}
+              errors={errors}
+              hasVariants={hasVariants}
+              setValue={setValue}
+            />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>SEO Settings</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="slug">URL Slug</Label>
-                  <Input id="slug" placeholder="product-name" />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="meta-title">Meta Title</Label>
-                  <Input id="meta-title" placeholder="Enter meta title" />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="meta-description">Meta Description</Label>
-                  <Textarea
-                    id="meta-description"
-                    placeholder="Enter meta description"
-                    rows={3}
-                  />
-                </div>
-              </CardContent>
-            </Card>
+            <SEOCard control={control} errors={errors} watch={watch} />
           </div>
 
+          {/* Right Column - Sidebar */}
           <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Product Images</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="border-2 border-dashed rounded-lg p-8 text-center hover:border-primary transition-colors cursor-pointer">
-                  <Upload className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                  <p className="text-sm text-muted-foreground">
-                    Click to upload or drag and drop
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    PNG, JPG up to 5MB
-                  </p>
-                </div>
+            <ImagesUploader
+              control={control}
+              errors={errors}
+              setValue={setValue}
+            />
 
-                {images.length > 0 && (
-                  <div className="grid grid-cols-2 gap-2">
-                    {images.map((image, index) => (
-                      <div key={index} className="relative group">
-                        <img
-                          src={image}
-                          alt={`Product ${index + 1}`}
-                          className="w-full h-24 object-cover rounded-lg"
-                        />
-                        <button
-                          type="button"
-                          className="absolute top-1 right-1 p-1 bg-destructive text-destructive-foreground rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
+            <StatusCard control={control} errors={errors} />
+
+            {/* Submit Buttons */}
+            <Card className="p-4 space-y-2">
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Status</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="active">Active</Label>
-                  <Switch id="active" defaultChecked />
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="featured">Featured</Label>
-                  <Switch id="featured" />
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="space-y-2">
-              <Button type="submit" className="w-full">
                 {isEdit ? "Update Product" : "Create Product"}
               </Button>
               <Button
@@ -375,10 +343,11 @@ const ProductForm = () => {
                 variant="outline"
                 className="w-full"
                 onClick={() => router.push("/vendor/products")}
+                disabled={isSubmitting}
               >
                 Cancel
               </Button>
-            </div>
+            </Card>
           </div>
         </div>
       </form>
@@ -386,4 +355,4 @@ const ProductForm = () => {
   );
 };
 
-export default ProductForm;
+export default ProductFormPage;

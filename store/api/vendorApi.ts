@@ -94,6 +94,18 @@ export const vendorApi = baseApi.injectEndpoints({
         { type: "Vendor", id: "LIST" },
       ],
     }),
+
+    // get vendor profile
+    getVendorProfile: builder.query<VendorProfileResponse, void>({
+      query: () => ({
+        url: `/vendors/me`,
+        method: "GET",
+      }),
+      providesTags: (result) =>
+        result
+          ? [{ type: "Vendor", id: result.data._id }]
+          : [{ type: "Vendor", id: "PROFILE" }],
+    }),
   }),
 });
 
@@ -104,4 +116,5 @@ export const {
   useUpdateVendorMutation,
   useUpdateVendorStatusMutation,
   useDeleteVendorMutation,
+  useGetVendorProfileQuery,
 } = vendorApi;
