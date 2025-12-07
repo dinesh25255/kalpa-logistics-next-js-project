@@ -93,17 +93,23 @@ const baseQueryWithReauth: BaseQueryFn<
           extraOptions
         );
 
-        const refreshData = refreshResult.data as RefreshTokenResponse;
-
-        if (refreshData?.success && refreshData?.data?.accessToken) {
-          // Store the new access token
-          api.dispatch(updateAccessToken(refreshData.data.accessToken));
-
-          // Retry the original request with new token
-          result = await baseQuery(args, api, extraOptions);
-        } else {
-          // Refresh failed, logout user
+        // Check if refresh token request failed (e.g., refresh token expired)
+        if (refreshResult.error) {
+          // Refresh token is invalid or expired, logout user
           api.dispatch(logout());
+        } else {
+          const refreshData = refreshResult.data as RefreshTokenResponse;
+
+          if (refreshData?.success && refreshData?.data?.accessToken) {
+            // Store the new access token
+            api.dispatch(updateAccessToken(refreshData.data.accessToken));
+
+            // Retry the original request with new token
+            result = await baseQuery(args, api, extraOptions);
+          } else {
+            // Refresh failed, logout user
+            api.dispatch(logout());
+          }
         }
       } finally {
         release();

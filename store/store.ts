@@ -5,6 +5,7 @@ import themeReducer from "./slices/themeSlice";
 import authReducer from "./slices/authSlice";
 import vendorReducer from "./slices/vendorSlice";
 import { baseApi } from "./api/baseApi";
+import { authMiddleware } from "./middleware/authMiddleware";
 
 export const store = configureStore({
   reducer: {
@@ -16,7 +17,7 @@ export const store = configureStore({
     [baseApi.reducerPath]: baseApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
-    getDefaultMiddleware().concat(baseApi.middleware),
+    getDefaultMiddleware().concat(baseApi.middleware, authMiddleware),
 });
 
 export type RootState = ReturnType<typeof store.getState>;

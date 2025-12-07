@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -36,7 +36,7 @@ const authSchema = z.discriminatedUnion("mode", [loginSchema, signupSchema]);
 
 type AuthFormData = z.infer<typeof authSchema>;
 
-export default function Auth() {
+function AuthContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isLogin, setIsLogin] = useState(true);
@@ -196,7 +196,7 @@ export default function Auth() {
             {/* API Error Display */}
             {apiError && (
               <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-3 flex items-start gap-2">
-                <AlertCircle className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
+                <AlertCircle className="h-5 w-5 text-destructive mt-0.5 shrink-0" />
                 <p className="text-sm text-destructive">{apiError}</p>
               </div>
             )}
@@ -279,5 +279,19 @@ export default function Auth() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+export default function Auth() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-orange-500"></div>
+        </div>
+      }
+    >
+      <AuthContent />
+    </Suspense>
   );
 }

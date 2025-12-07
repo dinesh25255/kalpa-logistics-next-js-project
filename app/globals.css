@@ -289,3 +289,65 @@
 * {
   scroll-behavior: smooth;
 }
+
+@layer components {
+  .kalpa-card {
+    @apply bg-card rounded-xl border border-border shadow-sm hover:shadow-md transition-all duration-300;
+  }
+
+  .kalpa-card-hover {
+    @apply bg-card rounded-xl border border-border shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-lg;
+  }
+
+  .kalpa-btn-primary {
+    @apply bg-primary text-primary-foreground px-6 py-3 rounded-lg font-medium transition-all duration-200 hover:opacity-90 active:scale-[0.98];
+  }
+
+  .kalpa-btn-outline {
+    @apply border-2 border-primary text-primary bg-transparent px-6 py-3 rounded-lg font-medium transition-all duration-200 hover:bg-primary hover:text-primary-foreground;
+  }
+
+  .kalpa-badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium;
+  }
+
+  .kalpa-badge-verified {
+    @apply inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary;
+  }
+
+  .kalpa-section {
+    @apply py-8 md:py-12;
+  }
+
+  .kalpa-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .kalpa-heading {
+    @apply text-2xl md:text-3xl font-bold text-foreground;
+  }
+
+  .kalpa-subheading {
+    @apply text-muted-foreground mt-2;
+  }
+
+  .skeleton-shimmer {
+    @apply animate-pulse bg-muted rounded;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+

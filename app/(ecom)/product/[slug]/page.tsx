@@ -16,6 +16,7 @@ import { toggleWishlist } from "@/store/slices/wishlistSlice";
 import { toast } from "sonner";
 import { RootState } from "@/store/store";
 import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 
 // Demo product data (in real app, fetch from API)
 const productData = {
@@ -133,7 +134,12 @@ const ProductDetail = () => {
             <h1 className="text-3xl font-bold text-foreground mb-2">
               {product.name}
             </h1>
-            <p className="text-muted-foreground">by {product.vendor}</p>
+            <p className="text-muted-foreground">
+              by{" "}
+              <Link href={`/store/101`} className="underline text-orange-500">
+                {product.vendor}
+              </Link>
+            </p>
           </div>
 
           <div className="flex items-center gap-4">
