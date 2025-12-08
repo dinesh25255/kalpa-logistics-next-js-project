@@ -76,8 +76,8 @@ const baseQueryWithReauth: BaseQueryFn<
         const refreshToken = state.auth?.refreshToken;
 
         if (!refreshToken) {
-          // No refresh token available, logout
-          api.dispatch(logout());
+          // No refresh token available, logout with 410 status
+          api.dispatch(logout({ statusCode: 410 }));
           return result;
         }
 
@@ -95,8 +95,8 @@ const baseQueryWithReauth: BaseQueryFn<
 
         // Check if refresh token request failed (e.g., refresh token expired)
         if (refreshResult.error) {
-          // Refresh token is invalid or expired, logout user
-          api.dispatch(logout());
+          // Refresh token is invalid or expired, logout user with 410 status
+          api.dispatch(logout({ statusCode: 410 }));
         } else {
           const refreshData = refreshResult.data as RefreshTokenResponse;
 
@@ -107,8 +107,8 @@ const baseQueryWithReauth: BaseQueryFn<
             // Retry the original request with new token
             result = await baseQuery(args, api, extraOptions);
           } else {
-            // Refresh failed, logout user
-            api.dispatch(logout());
+            // Refresh failed, logout user with 410 status
+            api.dispatch(logout({ statusCode: 410 }));
           }
         }
       } finally {

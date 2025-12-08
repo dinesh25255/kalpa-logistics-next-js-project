@@ -125,8 +125,12 @@ const authSlice = createSlice({
     /**
      * Clear authentication state and localStorage
      * Called on logout or when refresh token expires
+     * @param action.payload.statusCode - Optional HTTP status code (e.g., 410 for refresh token failure)
      */
-    logout: (state) => {
+    logout: (
+      state,
+      action: PayloadAction<{ statusCode?: number } | undefined>
+    ) => {
       state.user = null;
       state.accessToken = null;
       state.refreshToken = null;
