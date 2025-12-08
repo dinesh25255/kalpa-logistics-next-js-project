@@ -65,8 +65,8 @@ const baseQueryWithReauth: BaseQueryFn<
   // Try the initial request
   let result = await baseQuery(args, api, extraOptions);
 
-  // Check if we got a 401 Unauthorized error
-  if (result.error && result.error.status === 401) {
+  // Check if we got a 410 refresh token failed error
+  if (result.error && result.error.status === 410) {
     // Check if mutex is already locked (another request is refreshing)
     if (!mutex.isLocked()) {
       const release = await mutex.acquire();
