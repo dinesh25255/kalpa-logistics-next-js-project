@@ -17,6 +17,40 @@ export function generateSlug(title: string): string {
 }
 
 /**
+ * Generate variant SKU from product title, color, and/or size
+ * Handles cases where only color, only size, or both are provided
+ */
+export function generateVariantSKU(
+  productTitle: string,
+  colorName?: string,
+  sizeName?: string
+): string {
+  const sanitize = (text: string) =>
+    text
+      .toUpperCase()
+      .trim()
+      .replace(/[^\w\s]/g, "") // Remove special characters
+      .replace(/\s+/g, "-"); // Replace spaces with hyphens
+
+  const parts: string[] = [];
+
+  // Always add product title
+  parts.push(sanitize(productTitle));
+
+  // Add color if provided
+  if (colorName) {
+    parts.push(sanitize(colorName));
+  }
+
+  // Add size if provided
+  if (sizeName) {
+    parts.push(sanitize(sizeName));
+  }
+
+  return parts.join("-");
+}
+
+/**
  * Calculate total stock from variants
  */
 export function calculateTotalStock(
@@ -125,4 +159,124 @@ export function clearDraft(): void {
   } catch (error) {
     console.error("Failed to clear draft:", error);
   }
+}
+
+/**
+ * Get root/parent category ID from a category path
+ * Extracts the first category ID from the path string
+ */
+export function getRootCategoryId(categoryPath: string): string {
+  if (!categoryPath) return "";
+  // Path format is like: "rootId/childId/grandchildId"
+  const parts = categoryPath.split("/");
+  return parts[0] || "";
+}
+
+/**
+ * Find category by ID in hierarchical category tree
+ */
+export function findCategoryById(
+  categories: any[],
+  categoryId: string
+): any | null {
+  for (const category of categories) {
+    if (category._id === categoryId) {
+      return category;
+    }
+    if (category.children && category.children.length > 0) {
+      const found = findCategoryById(category.children, categoryId);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+/**
+ * Get category breadcrumb path
+ */
+export function getCategoryBreadcrumb(
+  categories: any[],
+  categoryId: string
+): string {
+  const category = findCategoryById(categories, categoryId);
+  if (!category) return "";
+
+  // If path exists, parse it to create breadcrumb
+  if (category.path) {
+    const pathIds = category.path.split("/");
+    const names: string[] = [];
+
+    for (const id of pathIds) {
+      const cat = findCategoryById(categories, id);
+      if (cat) names.push(cat.name);
+    }
+
+    return names.join(" > ");
+  }
+
+  return category.name;
+}
+
+/**
+ * Auto-generate SEO meta title from product information
+ */
+export function generateMetaTitle(
+  productTitle: string,
+  brandName?: string
+): string {
+  if (!productTitle) return "";
+
+  let metaTitle = productTitle;
+
+  // Add brand if available
+  if (brandName) {
+    metaTitle += ` | ${brandName}`;
+  }
+
+  // Truncate to 60 characters
+  if (metaTitle.length > 60) {
+    metaTitle = metaTitle.substring(0, 57) + "...";
+  }
+
+  return metaTitle;
+}
+
+/**
+ * Auto-generate SEO meta description from product information
+ */
+export function generateMetaDescription(
+  productTitle: string,
+  description: string,
+  price?: number,
+  categoryName?: string
+): string {
+  if (!productTitle && !description) return "";
+
+  let metaDesc = "";
+
+  // Start with short description or first part of description
+  if (description) {
+    metaDesc = description.substring(0, 120);
+  } else {
+    metaDesc = `Buy ${productTitle}`;
+  }
+
+  // Add price if available
+  if (price && Number(price) > 0) {
+    metaDesc += ` for $${Number(price).toFixed(2)}`;
+  }
+
+  // Add category if available
+  if (categoryName) {
+    metaDesc += ` in ${categoryName}`;
+  }
+
+  metaDesc += ". Shop now!";
+
+  // Truncate to 160 characters
+  if (metaDesc.length > 160) {
+    metaDesc = metaDesc.substring(0, 157) + "...";
+  }
+
+  return metaDesc;
 }

@@ -66,7 +66,7 @@ const baseQueryWithReauth: BaseQueryFn<
   let result = await baseQuery(args, api, extraOptions);
 
   // Check if we got a 410 refresh token failed error
-  if (result.error && result.error.status === 410) {
+  if (result.error && result.error.status === 401) {
     // Check if mutex is already locked (another request is refreshing)
     if (!mutex.isLocked()) {
       const release = await mutex.acquire();
@@ -94,7 +94,7 @@ const baseQueryWithReauth: BaseQueryFn<
         );
 
         // Check if refresh token request failed (e.g., refresh token expired)
-        if (refreshResult.error) {
+        if (refreshResult.error && refreshResult.error.status === 410) {
           // Refresh token is invalid or expired, logout user with 410 status
           api.dispatch(logout({ statusCode: 410 }));
         } else {

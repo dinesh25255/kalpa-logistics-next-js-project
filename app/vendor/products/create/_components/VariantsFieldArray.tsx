@@ -1,10 +1,11 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   Control,
   Controller,
   UseFormSetValue,
   FieldErrors,
   useFieldArray,
+  useWatch,
 } from "react-hook-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,12 @@ import { Plus, Trash2 } from "lucide-react";
 import { ProductFormValues } from "../_schemas/productSchema";
 import { useGetProductColorsQuery } from "@/store/api/productColorApi";
 import { useGetProductSizesQuery } from "@/store/api/productSizeApi";
+import { useGetCategoriesQuery } from "@/store/api/categoryApi";
+import {
+  generateVariantSKU,
+  findCategoryById,
+  getRootCategoryId,
+} from "../_lib/productHelpers";
 
 interface VariantsFieldArrayProps {
   control: Control<ProductFormValues>;
@@ -37,8 +44,54 @@ export const VariantsFieldArray = React.memo(
       name: "variants",
     });
 
+    // Watch selected category and product title for filtering and SKU generation
+    const categories = useWatch({ control, name: "categories" });
+    const productTitle = useWatch({ control, name: "title" });
+    const selectedCategoryId = categories?.[0];
+
+    // Fetch categories to find the selected category and extract root ID
+    const { data: categoriesData } = useGetCategoriesQuery();
+
+    // Find the selected category and get its root parent ID
+    const getRootCategoryIdFromSelection = () => {
+      if (!selectedCategoryId || !categoriesData?.data) {
+        return null;
+      }
+
+      const selectedCategory = findCategoryById(
+        categoriesData.data,
+        selectedCategoryId
+      );
+
+      if (!selectedCategory) {
+        return null;
+      }
+
+      // If category has a path, extract the root ID from it
+      if (selectedCategory.path) {
+        const rootId = getRootCategoryId(selectedCategory.path);
+        return rootId || selectedCategoryId;
+      }
+
+      // If no path, check if this category has parentId
+      // If parentId is null, this IS a root category
+      if (!selectedCategory.parentId) {
+        return selectedCategoryId;
+      }
+
+      // If has parentId but no path, try to find the root by traversing
+      // This shouldn't happen with proper data, but as fallback
+      return selectedCategoryId;
+    };
+
+    const rootCategoryId = getRootCategoryIdFromSelection();
+
     const { data: colorsData } = useGetProductColorsQuery();
-    const { data: sizesData } = useGetProductSizesQuery();
+    const { data: sizesData } = useGetProductSizesQuery(
+      rootCategoryId
+        ? { categoryId: rootCategoryId, active: true }
+        : { active: true }
+    );
 
     const colors = colorsData?.data || [];
     const sizes = sizesData?.data || [];
@@ -65,6 +118,29 @@ export const VariantsFieldArray = React.memo(
       if (!checked) {
         setValue("variants", []);
       }
+    };
+
+    // Auto-generate SKU when color and/or size are selected
+    const handleAutoGenerateSKU = (
+      index: number,
+      colorId?: string,
+      sizeId?: string
+    ) => {
+      if (!productTitle) return;
+
+      // Need at least one: color or size
+      if (!colorId && !sizeId) return;
+
+      const color = colorId ? colors.find((c) => c._id === colorId) : null;
+      const size = sizeId ? sizes.find((s) => s._id === sizeId) : null;
+
+      // Generate SKU with available data
+      const generatedSKU = generateVariantSKU(
+        productTitle,
+        color?.name,
+        size?.title
+      );
+      setValue(`variants.${index}.sku`, generatedSKU);
     };
 
     return (
@@ -108,30 +184,35 @@ export const VariantsFieldArray = React.memo(
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
-                      {/* SKU */}
-                      <div className="space-y-2">
-                        <Label>SKU *</Label>
-                        <Controller
-                          name={`variants.${index}.sku`}
-                          control={control}
-                          render={({ field }) => (
-                            <Input {...field} placeholder="Variant SKU" />
-                          )}
-                        />
-                      </div>
-
                       {/* Color */}
                       <div className="space-y-2">
-                        <Label>Color *</Label>
+                        <Label>
+                          Color{" "}
+                          <span className="text-xs text-muted-foreground">
+                            (at least color or size required)
+                          </span>
+                        </Label>
                         <Controller
                           name={`variants.${index}.colors`}
                           control={control}
-                          render={({ field }) => (
+                          render={({ field: colorField }) => (
                             <Select
-                              value={field.value}
-                              onValueChange={field.onChange}
+                              value={colorField.value}
+                              onValueChange={(value) => {
+                                colorField.onChange(value);
+                                const sizeValue =
+                                  control._formValues.variants[index]?.sizes;
+                                // Generate SKU with optional size
+                                handleAutoGenerateSKU(index, value, sizeValue);
+                              }}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger
+                                className={
+                                  errors.variants?.[index]?.colors
+                                    ? "border-destructive"
+                                    : ""
+                                }
+                              >
                                 <SelectValue placeholder="Select color" />
                               </SelectTrigger>
                               <SelectContent>
@@ -152,20 +233,42 @@ export const VariantsFieldArray = React.memo(
                             </Select>
                           )}
                         />
+                        {errors.variants?.[index]?.colors && (
+                          <p className="text-sm text-destructive">
+                            {errors.variants[index]?.colors?.message}
+                          </p>
+                        )}
                       </div>
 
                       {/* Size */}
                       <div className="space-y-2">
-                        <Label>Size *</Label>
+                        <Label>
+                          Size{" "}
+                          <span className="text-xs text-muted-foreground">
+                            (at least color or size required)
+                          </span>
+                        </Label>
                         <Controller
                           name={`variants.${index}.sizes`}
                           control={control}
-                          render={({ field }) => (
+                          render={({ field: sizeField }) => (
                             <Select
-                              value={field.value}
-                              onValueChange={field.onChange}
+                              value={sizeField.value}
+                              onValueChange={(value) => {
+                                sizeField.onChange(value);
+                                const colorValue =
+                                  control._formValues.variants[index]?.colors;
+                                // Generate SKU with optional color
+                                handleAutoGenerateSKU(index, colorValue, value);
+                              }}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger
+                                className={
+                                  errors.variants?.[index]?.sizes
+                                    ? "border-destructive"
+                                    : ""
+                                }
+                              >
                                 <SelectValue placeholder="Select size" />
                               </SelectTrigger>
                               <SelectContent>
@@ -178,6 +281,36 @@ export const VariantsFieldArray = React.memo(
                             </Select>
                           )}
                         />
+                        {errors.variants?.[index]?.sizes && (
+                          <p className="text-sm text-destructive">
+                            {errors.variants[index]?.sizes?.message}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* SKU (Auto-generated) */}
+                      <div className="space-y-2">
+                        <Label>SKU *</Label>
+                        <Controller
+                          name={`variants.${index}.sku`}
+                          control={control}
+                          render={({ field }) => (
+                            <Input
+                              {...field}
+                              placeholder="Auto-generated or enter manually"
+                              className={
+                                errors.variants?.[index]?.sku
+                                  ? "border-destructive"
+                                  : ""
+                              }
+                            />
+                          )}
+                        />
+                        {errors.variants?.[index]?.sku && (
+                          <p className="text-sm text-destructive">
+                            {errors.variants[index]?.sku?.message}
+                          </p>
+                        )}
                       </div>
 
                       {/* Price */}
@@ -188,13 +321,29 @@ export const VariantsFieldArray = React.memo(
                           control={control}
                           render={({ field }) => (
                             <Input
-                              {...field}
                               type="number"
                               step="0.01"
                               placeholder="0.00"
+                              value={field.value}
+                              onChange={(e) =>
+                                field.onChange(parseFloat(e.target.value) || 0)
+                              }
+                              onBlur={field.onBlur}
+                              name={field.name}
+                              ref={field.ref}
+                              className={
+                                errors.variants?.[index]?.price
+                                  ? "border-destructive"
+                                  : ""
+                              }
                             />
                           )}
                         />
+                        {errors.variants?.[index]?.price && (
+                          <p className="text-sm text-destructive">
+                            {errors.variants[index]?.price?.message}
+                          </p>
+                        )}
                       </div>
 
                       {/* Stock */}
@@ -204,24 +353,29 @@ export const VariantsFieldArray = React.memo(
                           name={`variants.${index}.stock`}
                           control={control}
                           render={({ field }) => (
-                            <Input {...field} type="number" placeholder="0" />
-                          )}
-                        />
-                      </div>
-
-                      {/* Barcode */}
-                      <div className="space-y-2">
-                        <Label>Barcode</Label>
-                        <Controller
-                          name={`variants.${index}.barcode`}
-                          control={control}
-                          render={({ field }) => (
                             <Input
-                              {...field}
-                              placeholder="Barcode (optional)"
+                              type="number"
+                              placeholder="0"
+                              value={field.value}
+                              onChange={(e) =>
+                                field.onChange(parseInt(e.target.value) || 0)
+                              }
+                              onBlur={field.onBlur}
+                              name={field.name}
+                              ref={field.ref}
+                              className={
+                                errors.variants?.[index]?.stock
+                                  ? "border-destructive"
+                                  : ""
+                              }
                             />
                           )}
                         />
+                        {errors.variants?.[index]?.stock && (
+                          <p className="text-sm text-destructive">
+                            {errors.variants[index]?.stock?.message}
+                          </p>
+                        )}
                       </div>
                     </div>
                   </div>

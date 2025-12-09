@@ -1,9 +1,11 @@
-import React from "react";
+import React, { useState } from "react";
 import { Control, Controller, FieldErrors } from "react-hook-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { X } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -14,6 +16,7 @@ import {
 import { useGetCategoriesQuery } from "@/store/api/categoryApi";
 import { ProductFormValues } from "../_schemas/productSchema";
 import { Category } from "@/types/category";
+import { CategoryPicker } from "./CategoryPicker";
 
 interface BasicInfoCardProps {
   control: Control<ProductFormValues>;
@@ -28,6 +31,96 @@ const DUMMY_BRANDS = [
   { _id: "brand-4", name: "Reebok" },
   { _id: "brand-5", name: "Under Armour" },
 ];
+
+// Tags Input Component
+const TagsInput = ({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (tags: string[]) => void;
+}) => {
+  const [inputValue, setInputValue] = useState("");
+  const suggestedTags = [
+    "New",
+    "Best Seller",
+    "Trending",
+    "Limited Edition",
+    "Sale",
+    "Hot Deal",
+    "Featured",
+    "Popular",
+    "Clearance",
+    "Exclusive",
+  ];
+
+  const addTag = (tag: string) => {
+    if (tag && !value.includes(tag)) {
+      onChange([...value, tag]);
+    }
+  };
+
+  const removeTag = (e: React.MouseEvent, tagToRemove: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    onChange(value.filter((t: string) => t !== tagToRemove));
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" && inputValue.trim()) {
+      e.preventDefault();
+      addTag(inputValue.trim());
+      setInputValue("");
+    }
+  };
+
+  return (
+    <div className="space-y-2">
+      <Input
+        id="tags"
+        value={inputValue}
+        onChange={(e) => setInputValue(e.target.value)}
+        onKeyDown={handleKeyDown}
+        placeholder="Type and press Enter to add tags"
+      />
+
+      {/* Suggested Tags */}
+      <div className="flex flex-wrap gap-2">
+        <p className="text-xs text-muted-foreground w-full">Suggestions:</p>
+        {suggestedTags
+          .filter((tag) => !value.includes(tag))
+          .map((tag) => (
+            <Badge
+              key={tag}
+              variant="outline"
+              className="cursor-pointer hover:bg-primary hover:text-primary-foreground"
+              onClick={() => addTag(tag)}
+            >
+              {tag}
+            </Badge>
+          ))}
+      </div>
+
+      {/* Selected Tags */}
+      {value.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {value.map((tag: string) => (
+            <Badge key={tag} className="gap-1 pr-1">
+              <span className="mr-1">{tag}</span>
+              <button
+                type="button"
+                onClick={(e) => removeTag(e, tag)}
+                className="inline-flex items-center justify-center rounded-full hover:bg-destructive/20 p-0.5"
+              >
+                <X className="h-3 w-3 hover:text-destructive" />
+              </button>
+            </Badge>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const BasicInfoCard = React.memo(
   ({ control, errors }: BasicInfoCardProps) => {
@@ -123,104 +216,57 @@ export const BasicInfoCard = React.memo(
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {/* Categories */}
-            <div className="space-y-2">
-              <Label htmlFor="categories">
-                Categories <span className="text-destructive">*</span>
-              </Label>
-              <Controller
-                name="categories"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value[0] || ""}
-                    onValueChange={(value) => field.onChange([value])}
-                    disabled={loadingCategories}
-                  >
-                    <SelectTrigger
-                      className={errors.categories ? "border-destructive" : ""}
-                    >
-                      <SelectValue
-                        placeholder={
-                          loadingCategories ? "Loading..." : "Select category"
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {availableCategories.map((category) => (
-                        <SelectItem key={category._id} value={category._id}>
-                          {category.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
+          {/* Categories - Using CategoryPicker */}
+          <Controller
+            name="categories"
+            control={control}
+            render={({ field }) => (
+              <CategoryPicker
+                categories={categoriesData?.data || []}
+                value={field.value[0] || ""}
+                onChange={(value) => field.onChange([value])}
+                disabled={loadingCategories}
+                error={errors.categories?.message}
               />
-              {errors.categories && (
-                <p className="text-sm text-destructive">
-                  {errors.categories.message}
-                </p>
+            )}
+          />
+
+          {/* Brand (Dummy Data) */}
+          <div className="space-y-2">
+            <Label htmlFor="brandId">Brand</Label>
+            <Controller
+              name="brandId"
+              control={control}
+              render={({ field }) => (
+                <Select
+                  value={field.value || ""}
+                  onValueChange={field.onChange}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select brand (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DUMMY_BRANDS.map((brand) => (
+                      <SelectItem key={brand._id} value={brand._id}>
+                        {brand.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               )}
-            </div>
+            />
+          </div>
 
-            {/* Brand (Dummy Data) */}
-            <div className="space-y-2">
-              <Label htmlFor="brandId">Brand</Label>
-              <Controller
-                name="brandId"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value || ""}
-                    onValueChange={field.onChange}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select brand (optional)" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {DUMMY_BRANDS.map((brand) => (
-                        <SelectItem key={brand._id} value={brand._id}>
-                          {brand.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-
-            {/* SKU */}
-            <div className="space-y-2">
-              <Label htmlFor="sku">SKU</Label>
-              <Controller
-                name="sku"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    id="sku"
-                    placeholder="Product SKU (optional)"
-                  />
-                )}
-              />
-            </div>
-
-            {/* Barcode */}
-            <div className="space-y-2">
-              <Label htmlFor="barcode">Barcode</Label>
-              <Controller
-                name="barcode"
-                control={control}
-                render={({ field }) => (
-                  <Input
-                    {...field}
-                    id="barcode"
-                    placeholder="Barcode (optional)"
-                  />
-                )}
-              />
-            </div>
+          {/* Tags */}
+          <div className="space-y-2">
+            <Label htmlFor="tags">Tags</Label>
+            <Controller
+              name="tags"
+              control={control}
+              render={({ field }) => (
+                <TagsInput value={field.value} onChange={field.onChange} />
+              )}
+            />
           </div>
         </CardContent>
       </Card>

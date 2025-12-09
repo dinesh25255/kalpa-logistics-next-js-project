@@ -7,8 +7,21 @@ import {
 
 export const productSizeApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getProductSizes: builder.query<ApiResponse<ProductSize[]>, void>({
-      query: () => "/product-sizes",
+    getProductSizes: builder.query<
+      ApiResponse<ProductSize[]>,
+      { categoryId?: string; active?: boolean } | void
+    >({
+      query: (params) => {
+        const queryParams = new URLSearchParams();
+        if (params && typeof params === "object") {
+          if (params.categoryId)
+            queryParams.append("categoryId", params.categoryId);
+          if (params.active !== undefined)
+            queryParams.append("active", String(params.active));
+        }
+        const queryString = queryParams.toString();
+        return `/product-sizes${queryString ? `?${queryString}` : ""}`;
+      },
       providesTags: ["ProductSize"],
     }),
     getProductSizeById: builder.query<ApiResponse<ProductSize>, string>({

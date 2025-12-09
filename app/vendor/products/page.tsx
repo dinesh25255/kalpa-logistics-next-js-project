@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
 import {
   Plus,
   Search,
@@ -10,6 +11,7 @@ import {
   Eye,
   Upload,
   Download,
+  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,102 +42,86 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useGetProductsQuery } from "@/store/api/productApi";
+import { useDebounce } from "@/hooks/use-debounce";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import Image from "next/image";
+import { getImageUrl } from "@/lib/utils";
+import { useSelector } from "react-redux";
+import { RootState } from "@/store/store";
 
-const products = [
-  {
-    id: 1,
-    name: "Wireless Headphones",
-    sku: "WH-001",
-    category: "Electronics",
-    price: "$99.99",
-    stock: 145,
-    status: "active",
-    image:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=100&h=100&fit=crop",
-    hasVariants: true,
-    variants: 3,
-  },
-  {
-    id: 2,
-    name: "Smart Watch",
-    sku: "SW-002",
-    category: "Electronics",
-    price: "$299.99",
-    stock: 67,
-    status: "active",
-    image:
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=100&h=100&fit=crop",
-    hasVariants: false,
-    variants: 0,
-  },
-  {
-    id: 3,
-    name: "Laptop Stand",
-    sku: "LS-003",
-    category: "Accessories",
-    price: "$49.99",
-    stock: 12,
-    status: "low_stock",
-    image:
-      "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=100&h=100&fit=crop",
-    hasVariants: false,
-    variants: 0,
-  },
-  {
-    id: 4,
-    name: "USB-C Cable",
-    sku: "UC-004",
-    category: "Accessories",
-    price: "$19.99",
-    stock: 234,
-    status: "active",
-    image:
-      "https://images.unsplash.com/photo-1591290619762-c588f7e85a7c?w=100&h=100&fit=crop",
-    hasVariants: true,
-    variants: 2,
-  },
-  {
-    id: 5,
-    name: "Desk Lamp",
-    sku: "DL-005",
-    category: "Home",
-    price: "$49.99",
-    stock: 0,
-    status: "out_of_stock",
-    image:
-      "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=100&h=100&fit=crop",
-    hasVariants: false,
-    variants: 0,
-  },
-];
-
-const Products = () => {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedProducts, setSelectedProducts] = useState<number[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10;
+export default function Products() {
   const router = useRouter();
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
+  const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 500);
+  const [status, setStatus] = useState<string>("all");
+  const [selectedProducts, setSelectedProducts] = useState<string[]>([]);
+  const { profile } = useSelector((state: RootState) => state.vendor);
+  // Query
+  const { data, isLoading, isError } = useGetProductsQuery({
+    page,
+    limit,
+    search: debouncedSearch,
+    vendorId: profile?._id,
+    status: status === "all" ? undefined : status,
+  });
+
+  const products = data?.data?.products || [];
+  const total = data?.data?.total || 0;
+  const totalPages = Math.ceil(total / limit);
+
+  // Reset page on filter change
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, status]);
 
   const toggleSelectAll = () => {
     if (selectedProducts.length === products.length) {
       setSelectedProducts([]);
     } else {
-      setSelectedProducts(products.map((p) => p.id));
+      setSelectedProducts(products.map((p) => p._id));
     }
   };
 
-  const toggleSelectProduct = (id: number) => {
+  const toggleSelectProduct = (id: string) => {
     setSelectedProducts((prev) =>
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]
     );
   };
 
   const handleBulkExport = () => {
-    console.log("Exporting products:", selectedProducts);
+    toast.info(
+      `Exporting ${selectedProducts.length} products (Not implemented)`
+    );
   };
 
   const handleBulkDelete = () => {
-    console.log("Deleting products:", selectedProducts);
+    toast.info(
+      `Deleting ${selectedProducts.length} products (Not implemented)`
+    );
+  };
+
+  const getStatusStyles = (status: string) => {
+    switch (status) {
+      case "active":
+        return "bg-emerald-100 text-emerald-800 hover:bg-emerald-100 border-emerald-200";
+      case "draft":
+        return "bg-pink-100 text-pink-800 hover:bg-pink-100 border-pink-200";
+      case "pending":
+        return "bg-amber-100 text-amber-800 hover:bg-amber-100 border-amber-200";
+      case "rejected":
+        return "bg-rose-100 text-rose-800 hover:bg-rose-100 border-rose-200";
+      default:
+        return "bg-gray-100 text-gray-800 hover:bg-gray-100 border-gray-200";
+    }
   };
 
   return (
@@ -186,136 +172,210 @@ const Products = () => {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-4">
-            <div className="relative flex-1">
+          <div className="flex flex-col sm:flex-row items-center gap-4">
+            <div className="relative flex-1 w-full">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
                 className="pl-10"
               />
             </div>
-            <Button variant="outline">
-              <Filter className="h-4 w-4 mr-2" />
-              Filters
-            </Button>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Status</SelectItem>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                  <SelectItem value="pending">Pending</SelectItem>
+                  <SelectItem value="rejected">Rejected</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[50px]">
-                  <Checkbox
-                    checked={selectedProducts.length === products.length}
-                    onCheckedChange={toggleSelectAll}
-                  />
-                </TableHead>
-                <TableHead>Product</TableHead>
-                <TableHead>SKU</TableHead>
-                <TableHead>Category</TableHead>
-                <TableHead>Price</TableHead>
-                <TableHead>Stock</TableHead>
-                <TableHead>Variants</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {products.map((product) => (
-                <TableRow key={product.id}>
-                  <TableCell>
+          <div className="rounded-md border">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-[50px]">
                     <Checkbox
-                      checked={selectedProducts.includes(product.id)}
-                      onCheckedChange={() => toggleSelectProduct(product.id)}
+                      checked={
+                        products.length > 0 &&
+                        selectedProducts.length === products.length
+                      }
+                      onCheckedChange={toggleSelectAll}
                     />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className="h-10 w-10 rounded-md object-cover"
-                      />
-                      <span className="font-medium">{product.name}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {product.sku}
-                  </TableCell>
-                  <TableCell>{product.category}</TableCell>
-                  <TableCell className="font-medium">{product.price}</TableCell>
-                  <TableCell>
-                    <span
-                      className={
-                        product.stock < 20 ? "text-warning font-medium" : ""
-                      }
-                    >
-                      {product.stock}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    {product.hasVariants ? (
-                      <Badge variant="secondary">
-                        {product.variants} variants
-                      </Badge>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={
-                        product.status === "active"
-                          ? "default"
-                          : product.status === "low_stock"
-                          ? "secondary"
-                          : "destructive"
-                      }
-                    >
-                      {product.status === "active"
-                        ? "Active"
-                        : product.status === "low_stock"
-                        ? "Low Stock"
-                        : "Out of Stock"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon">
-                          <MoreHorizontal className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem
-                          onClick={() =>
-                            router.push(`/vendor/products/view/${product.id}`)
-                          }
-                        >
-                          <Eye className="h-4 w-4 mr-2" />
-                          View
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() =>
-                            router.push(`/vendor/products/edit/${product.id}`)
-                          }
-                        >
-                          <Pencil className="h-4 w-4 mr-2" />
-                          Edit
-                        </DropdownMenuItem>
-                        <DropdownMenuItem className="text-destructive">
-                          <Trash className="h-4 w-4 mr-2" />
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
+                  </TableHead>
+                  <TableHead>Product</TableHead>
+                  <TableHead>SKU</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Price</TableHead>
+                  <TableHead>Stock</TableHead>
+                  <TableHead>Variants</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="w-[50px]"></TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="h-24 text-center">
+                      <div className="flex items-center justify-center">
+                        <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                        Loading products...
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : products.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={9} className="h-24 text-center">
+                      No products found.
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  products.map((product) => (
+                    <TableRow key={product._id}>
+                      <TableCell>
+                        <Checkbox
+                          checked={selectedProducts.includes(product._id)}
+                          onCheckedChange={() =>
+                            toggleSelectProduct(product._id)
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 rounded-md bg-muted overflow-hidden shrink-0">
+                            {product.images && product.images[0] ? (
+                              <Image
+                                alt={"product"}
+                                src={getImageUrl(product.images[0])}
+                                width={40}
+                                height={40}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="h-full w-full flex items-center justify-center text-xs text-muted-foreground">
+                                No Img
+                              </div>
+                            )}
+                          </div>
+                          <div className="min-w-0 max-w-[200px]">
+                            <p
+                              className="font-medium truncate"
+                              title={product.title}
+                            >
+                              {product.title}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {product.slug}
+                            </p>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground font-mono text-xs">
+                        {product.sku || "—"}
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {product.categories?.slice(0, 1).map((cat) => (
+                            <Badge
+                              key={cat._id}
+                              variant="outline"
+                              className="text-xs"
+                            >
+                              {cat.name}
+                            </Badge>
+                          ))}
+                          {product.categories?.length > 1 && (
+                            <span className="text-xs text-muted-foreground">
+                              +{product.categories.length - 1}
+                            </span>
+                          )}
+                          {!product.categories?.length && "—"}
+                        </div>
+                      </TableCell>
+                      <TableCell className="font-medium">
+                        ${product.price.toLocaleString()}
+                      </TableCell>
+                      <TableCell>
+                        <span
+                          className={
+                            (product.stockQuantity || 0) <
+                            (product.lowStockThreshold || 5)
+                              ? "text-destructive font-medium"
+                              : ""
+                          }
+                        >
+                          {product.stockQuantity ?? 0}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        {product.variants?.length ? (
+                          <Badge variant="secondary">
+                            {product.variants.length} vars
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground text-xs">
+                            Simple
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant="outline"
+                          className={getStatusStyles(product.status)}
+                        >
+                          {product.status.replace("_", " ").toUpperCase()}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() =>
+                                router.push(
+                                  `/vendor/products/view/${product._id}`
+                                )
+                              }
+                            >
+                              <Eye className="h-4 w-4 mr-2" />
+                              View
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() =>
+                                router.push(
+                                  `/vendor/products/create?edit=${product._id}`
+                                )
+                              }
+                            >
+                              <Pencil className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem className="text-destructive">
+                              <Trash className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
 
           <div className="mt-4">
             <Pagination>
@@ -325,28 +385,48 @@ const Products = () => {
                     href="#"
                     onClick={(e) => {
                       e.preventDefault();
-                      setCurrentPage((p) => Math.max(1, p - 1));
+                      if (page > 1) setPage(page - 1);
                     }}
+                    className={
+                      page <= 1 ? "pointer-events-none opacity-50" : ""
+                    }
                   />
                 </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink href="#" isActive>
-                    1
-                  </PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink href="#">2</PaginationLink>
-                </PaginationItem>
-                <PaginationItem>
-                  <PaginationLink href="#">3</PaginationLink>
-                </PaginationItem>
+
+                {/* Simple pagination logic for now */}
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let p = i + 1;
+                  // If complicated logic needed for many pages, implement later
+                  // For now showing first 5 or logic to keep current in view
+                  if (totalPages > 5 && page > 3) p = page - 2 + i;
+                  if (p > totalPages) return null;
+
+                  return (
+                    <PaginationItem key={p}>
+                      <PaginationLink
+                        href="#"
+                        isActive={page === p}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setPage(p);
+                        }}
+                      >
+                        {p}
+                      </PaginationLink>
+                    </PaginationItem>
+                  );
+                })}
+
                 <PaginationItem>
                   <PaginationNext
                     href="#"
                     onClick={(e) => {
                       e.preventDefault();
-                      setCurrentPage((p) => p + 1);
+                      if (page < totalPages) setPage(page + 1);
                     }}
+                    className={
+                      page >= totalPages ? "pointer-events-none opacity-50" : ""
+                    }
                   />
                 </PaginationItem>
               </PaginationContent>
@@ -356,6 +436,4 @@ const Products = () => {
       </Card>
     </div>
   );
-};
-
-export default Products;
+}

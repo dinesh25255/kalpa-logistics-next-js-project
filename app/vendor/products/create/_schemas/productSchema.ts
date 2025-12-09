@@ -3,16 +3,22 @@ import { z } from "zod";
 /**
  * Product Variant Schema
  * Validates individual product variant data
+ * Color and Size are individually optional, but at least ONE must be selected
  */
-const variantSchema = z.object({
-  sku: z.string().min(1, "Variant SKU is required"),
-  colors: z.string().min(1, "Color is required"),
-  sizes: z.string().min(1, "Size is required"),
-  price: z.number().positive("Price must be positive"),
-  stock: z.number().int().min(0, "Stock cannot be negative"),
-  barcode: z.string().optional(),
-  images: z.array(z.string()).optional(),
-});
+const variantSchema = z
+  .object({
+    sku: z.string().min(1, "Variant SKU is required"),
+    colors: z.string().optional(), // Optional: product might only have sizes
+    sizes: z.string().optional(), // Optional: product might only have colors
+    price: z.number().positive("Price must be positive"),
+    stock: z.number().int().min(0, "Stock cannot be negative"),
+    barcode: z.string().optional(),
+    images: z.array(z.string()).optional(),
+  })
+  .refine((data) => data.colors || data.sizes, {
+    message: "Each variant must have at least a color or a size",
+    path: ["colors"], // Show error on colors field
+  });
 
 /**
  * SEO Schema
@@ -66,7 +72,11 @@ export const productSchema = z
     brandId: z.string().optional(),
 
     // Media (can be File objects or string URLs)
-    images: z.array(z.any()).max(10, "Maximum 10 images allowed").default([]),
+    images: z
+      .array(z.any())
+      .min(1, "At least one image is required")
+      .max(10, "Maximum 10 images allowed")
+      .default([]),
 
     // Attributes
     colors: z.array(z.string()).default([]),
@@ -85,9 +95,17 @@ export const productSchema = z
       .int()
       .min(0, "Stock cannot be negative")
       .default(0),
+    lowStockThreshold: z.coerce
+      .number()
+      .int()
+      .min(0, "Low stock threshold cannot be negative")
+      .optional()
+      .or(z.literal(""))
+      .transform((val) => (val === "" ? undefined : val)),
 
-    // Status
-    status: z.enum(["draft", "active", "archived"]).default("draft"),
+    // Settings
+    saveAsDraft: z.boolean().default(false),
+    featured: z.boolean().default(false),
 
     // SEO
     seo: seoSchema.default({}),
@@ -160,7 +178,9 @@ export const defaultProductValues: ProductFormValues = {
   variants: [],
   inventoryStatus: "in_stock",
   stockQuantity: 0,
-  status: "draft",
+  lowStockThreshold: undefined,
+  saveAsDraft: false,
+  featured: false,
   seo: {
     metaTitle: "",
     metaDescription: "",

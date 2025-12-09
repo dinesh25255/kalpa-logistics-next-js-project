@@ -112,6 +112,8 @@ export const ImagesUploader = React.memo(
                   className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors cursor-pointer ${
                     dragActive
                       ? "border-primary bg-primary/5"
+                      : errors.images
+                      ? "border-destructive"
                       : "border-muted hover:border-primary"
                   }`}
                   onDragEnter={handleDrag}
@@ -127,7 +129,8 @@ export const ImagesUploader = React.memo(
                     Click to select or drag and drop
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    PNG, JPG, WebP up to 5MB (Max 10 images)
+                    PNG, JPG, WebP up to 5MB (Max 10 images){" "}
+                    <span className="text-destructive">*</span>
                   </p>
                   <input
                     id="image-upload"

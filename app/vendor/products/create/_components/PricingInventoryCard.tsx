@@ -1,5 +1,12 @@
-import React from "react";
-import { Control, Controller, FieldErrors } from "react-hook-form";
+import React, { useMemo, useEffect } from "react";
+import {
+  Control,
+  Controller,
+  FieldErrors,
+  useWatch,
+  UseFormSetValue,
+  useFormState,
+} from "react-hook-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,14 +18,46 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ProductFormValues } from "../_schemas/productSchema";
+import { calculateTotalStock } from "../_lib/productHelpers";
 
 interface PricingInventoryCardProps {
   control: Control<ProductFormValues>;
   errors: FieldErrors<ProductFormValues>;
+  hasVariants: boolean;
+  setValue: UseFormSetValue<ProductFormValues>;
 }
 
 export const PricingInventoryCard = React.memo(
-  ({ control, errors }: PricingInventoryCardProps) => {
+  ({ control, errors, hasVariants, setValue }: PricingInventoryCardProps) => {
+    const { dirtyFields } = useFormState({ control });
+
+    // Watch variants to calculate total stock
+    const variants = useWatch({ control, name: "variants" });
+    const slug = useWatch({ control, name: "slug" });
+    const sku = useWatch({ control, name: "sku" });
+
+    const calculatedStock = useMemo(() => {
+      if (hasVariants && variants && variants.length > 0) {
+        return calculateTotalStock(variants);
+      }
+      return 0;
+    }, [hasVariants, variants]);
+
+    // Sync calculated stock to form value when variants are present
+    useEffect(() => {
+      if (hasVariants) {
+        setValue("stockQuantity", calculatedStock);
+      }
+    }, [hasVariants, calculatedStock, setValue]);
+
+    // Auto-generate SKU from slug when slug changes or SKU is empty
+    useEffect(() => {
+      if (!hasVariants && slug && !dirtyFields.sku) {
+        const generatedSKU = slug.toUpperCase().replace(/-/g, "_");
+        setValue("sku", generatedSKU, { shouldDirty: false });
+      }
+    }, [slug, hasVariants, dirtyFields.sku, setValue]);
+
     return (
       <Card>
         <CardHeader>
@@ -29,7 +68,8 @@ export const PricingInventoryCard = React.memo(
             {/* Price */}
             <div className="space-y-2">
               <Label htmlFor="price">
-                Price <span className="text-destructive">*</span>
+                {hasVariants ? "Base Price" : "Price"}{" "}
+                <span className="text-destructive">*</span>
               </Label>
               <Controller
                 name="price"
@@ -97,7 +137,34 @@ export const PricingInventoryCard = React.memo(
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          {/* SKU - Only show when no variants */}
+          {!hasVariants && (
+            <div className="space-y-2">
+              <Label htmlFor="sku">
+                SKU <span className="text-destructive">*</span>
+              </Label>
+              <Controller
+                name="sku"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    id="sku"
+                    placeholder="Auto-generated from slug"
+                    className={errors.sku ? "border-destructive" : ""}
+                  />
+                )}
+              />
+              <p className="text-xs text-muted-foreground">
+                Auto-generated from product slug
+              </p>
+              {errors.sku && (
+                <p className="text-sm text-destructive">{errors.sku.message}</p>
+              )}
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-3">
             {/* Stock Quantity */}
             <div className="space-y-2">
               <Label htmlFor="stockQuantity">
@@ -108,17 +175,58 @@ export const PricingInventoryCard = React.memo(
                 control={control}
                 render={({ field }) => (
                   <Input
-                    {...field}
                     id="stockQuantity"
                     type="number"
                     placeholder="0"
+                    value={hasVariants ? calculatedStock : field.value}
+                    onChange={(e) =>
+                      !hasVariants &&
+                      field.onChange(parseInt(e.target.value) || 0)
+                    }
+                    onBlur={field.onBlur}
+                    name={field.name}
+                    ref={field.ref}
+                    disabled={hasVariants}
                     className={errors.stockQuantity ? "border-destructive" : ""}
                   />
                 )}
               />
+              {hasVariants && (
+                <p className="text-xs text-muted-foreground">
+                  Auto-calculated from variant quantities
+                </p>
+              )}
               {errors.stockQuantity && (
                 <p className="text-sm text-destructive">
                   {errors.stockQuantity.message}
+                </p>
+              )}
+            </div>
+
+            {/* Low Stock Threshold */}
+            <div className="space-y-2">
+              <Label htmlFor="lowStockThreshold">Low Stock Threshold</Label>
+              <Controller
+                name="lowStockThreshold"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    id="lowStockThreshold"
+                    type="number"
+                    placeholder="5"
+                    className={
+                      errors.lowStockThreshold ? "border-destructive" : ""
+                    }
+                  />
+                )}
+              />
+              <p className="text-xs text-muted-foreground">
+                Alert when stock falls below this number
+              </p>
+              {errors.lowStockThreshold && (
+                <p className="text-sm text-destructive">
+                  {errors.lowStockThreshold.message}
                 </p>
               )}
             </div>
